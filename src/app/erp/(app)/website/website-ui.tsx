@@ -14,7 +14,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n/client";
 import { getBrowserClient } from "@/lib/supabase/client";
+import { prepareImage } from "@/lib/prepare-image";
 import { publicStorageUrl } from "@/lib/supabase/urls";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
@@ -38,16 +40,25 @@ function ImageField({ value, onChange }: { value: string; onChange: (v: string) 
           {dict.erp.products.uploadImage}
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/*"
             className="hidden"
+            disabled={busy}
             onChange={async (e) => {
               const f = e.target.files?.[0];
+              e.target.value = "";
               if (!f) return;
               setBusy(true);
-              const path = `content/${crypto.randomUUID()}.${(f.name.split(".").pop() || "jpg").toLowerCase()}`;
-              const { error } = await getBrowserClient().storage.from("site").upload(path, f, { contentType: f.type });
-              setBusy(false);
-              if (!error) onChange(path);
+              try {
+                const { blob, ext, type } = await prepareImage(f);
+                const path = `content/${crypto.randomUUID()}.${ext}`;
+                const { error } = await getBrowserClient().storage.from("site").upload(path, blob, { contentType: type });
+                if (error) throw error;
+                onChange(path);
+              } catch (err) {
+                toast.error((err as Error)?.message || "Upload failed");
+              } finally {
+                setBusy(false);
+              }
             }}
           />
         </label>

@@ -343,6 +343,7 @@ export const erpAr: ErpDict = {
     slugHint: "أحرف إنجليزية صغيرة وأرقام وشرطات، مثل ajwa-premium",
     uploadImage: "رفع صورة",
     imageUrl: "…أو الصق رابط صورة",
+    removeImageConfirm: "هل تريد إزالة هذه الصورة؟",
     addImage: "إضافة",
     stockByStorage: "المخزون حسب المستودع",
     batches: "الدفعات",

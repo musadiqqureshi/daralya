@@ -341,6 +341,7 @@ export const erpEn = {
     slugHint: "Lowercase letters, numbers and dashes, e.g. ajwa-premium",
     uploadImage: "Upload image",
     imageUrl: "…or paste an image URL",
+    removeImageConfirm: "Remove this image?",
     addImage: "Add",
     stockByStorage: "Stock by storage",
     batches: "Batches",
