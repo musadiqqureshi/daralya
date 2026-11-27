@@ -131,10 +131,10 @@ export const defaultContent: SiteContent = {
   },
   social: { instagram: "", x: "", tiktok: "", snapchat: "", facebook: "", youtube: "" },
   seo: {
-    title: { en: "Dar Al-Aaliya Dates — Premium Saudi Dates", ar: "دار العالية للتمور — تمور سعودية فاخرة" },
+    title: { en: "Dar Al-Aaliya Dates — Best Dates in Madinah | Ajwa, Sukkari & More", ar: "دار العالية للتمور — أفضل تمور المدينة المنورة | عجوة وسكري" },
     description: {
-      en: "Premium Saudi dates and nuts, wholesale and retail, from Al-Awali in Madinah.",
-      ar: "تمور ومكسرات سعودية فاخرة بالجملة والمفرق من العوالي في المدينة المنورة.",
+      en: "Buy the best dates in Madinah: Ajwa, Sukkari, Safawi, Mabroom and more by the kilo, in gift boxes or wholesale, from Al-Awali, Madinah. Order online with delivery.",
+      ar: "اشترِ أفضل تمور المدينة المنورة: عجوة وسكري وصفاوي ومبروم وغيرها بالكيلو وفي علب الهدايا وبالجملة من العوالي بالمدينة المنورة. اطلب أونلاين مع التوصيل.",
     },
     ogImage: STOCK.heroPlate,
   },

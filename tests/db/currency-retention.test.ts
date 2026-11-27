@@ -39,10 +39,16 @@ describe("foreign-currency sales", () => {
     expect(await trialBalanceDiff(db)).toBe(0);
   });
 
-  it("lets sales staff set their own price (below list)", async () => {
+  it("sales staff need a manager's approval to sell below list", async () => {
     const seller = await createUser(db, "sales", "seller");
+    const mgr = await createUser(db, "manager", "mgrFx");
+    await actAs(db, mgr);
+    await rpc(db, "approval_pin_set", ["2468"]);
     await actAs(db, seller);
-    const sale = await rpc<string>(db, "sale_create_fx", [{ customer_id: ids.customer, storage_id: ids.store, lines: [{ product_id: ids.product, qty: 1, unit_price: 40 }] }]);
+    const below = { customer_id: ids.customer, storage_id: ids.store, lines: [{ product_id: ids.product, qty: 1, unit_price: 40 }] };
+    await expect(rpc(db, "sale_create_fx", [below])).rejects.toThrow(/price-override/);
+    const ok = await rpc<string>(db, "approval_grant", [{ approver_id: mgr, pin: "2468", action: "price", reason: "Bulk buyer" }]);
+    const sale = await rpc<string>(db, "sale_create_fx", [{ ...below, approvals: [ok] }]);
     expect(sale).toBeTruthy();
     await actAs(db, owner);
   });
@@ -105,8 +111,8 @@ describe("salesman posting under row-level security", () => {
     await actAs(db, seller, "authenticated");
     const sale = await rpc<string>(db, "sale_create_fx", [{
       customer_id: ids.customer, storage_id: ids.store,
-      lines: [{ product_id: ids.product, qty: 1, unit_price: 50 }, { product_id: ids.product, qty: 2, unit_price: 45 }],
-      payment: { amount: 140, method_id: method, money_account_id: acct },
+      lines: [{ product_id: ids.product, qty: 1, unit_price: 50 }, { product_id: ids.product, qty: 2, unit_price: 55 }],
+      payment: { amount: 160, method_id: method, money_account_id: acct },
     }]);
     await actAs(db, owner);
     expect(sale).toBeTruthy();

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getPublicProducts } from "@/lib/site/data";
+import { GUIDES } from "@/lib/site/guides";
 import { localizedUrl, SITE_URL } from "@/lib/site/seo";
 import { publicStorageUrl } from "@/lib/supabase/urls";
 
@@ -25,6 +26,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   };
   return [
     ...entry("/", 1, "weekly"),
+    ...entry("/shop", 0.95, "daily"),
+    ...entry("/shop/gift-box", 0.8, "weekly"),
+    ...entry("/dates", 0.85, "weekly"),
+    ...GUIDES.flatMap((g) => entry(`/dates/${g.slug}`, 0.85, "monthly")),
     ...entry("/portfolio", 0.9, "weekly"),
     ...products.flatMap((p) => entry(`/portfolio/${p.slug}`, 0.8, "weekly", p.images.map((i) => publicStorageUrl("products", i.src)).filter((s): s is string => Boolean(s)).slice(0, 3).map(xmlEscape))),
     ...entry("/about", 0.7, "monthly"),

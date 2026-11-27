@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Ban, HandCoins, Loader2, Mail, MessageCircle, Printer, Receipt } from "lucide-react";
+import { useApproval } from "@/components/erp/approval-dialog";
 import { PaymentDialog, type PayDoc } from "@/components/erp/payment-dialog";
 import { ReasonDialog } from "@/components/erp/reason-dialog";
 import { useServerAction } from "@/components/erp/use-server-action";
@@ -24,6 +25,9 @@ export function SaleActions({
   canCancel,
   shareText,
   customerEmail,
+  invoiceNo,
+  returnNeedsApproval = false,
+  cancelNeedsApproval = false,
 }: {
   id: string;
   customer: { id: string; label: string };
@@ -36,12 +40,22 @@ export function SaleActions({
   canCancel: boolean;
   shareText: string;
   customerEmail: string | null;
+  invoiceNo?: string;
+  /** cashier without sales.return / sales.cancel: an Admin/Manager approves with their PIN */
+  returnNeedsApproval?: boolean;
+  cancelNeedsApproval?: boolean;
 }) {
   const { dict } = useI18n();
   const t = dict.erp;
+  const approval = useApproval();
+  const approve = async (action: "refund" | "cancel", reason: string, detail?: string) => {
+    const id = await approval.ask({ action, reason, reference: invoiceNo, detail });
+    return id ?? null;
+  };
   const wa = whatsapp?.replace(/\D/g, "");
   return (
     <>
+      {approval.dialog}
       <Button asChild variant="outline">
         <Link href={`/print/invoice/${id}`} target="_blank">
           <Printer />
@@ -79,14 +93,27 @@ export function SaleActions({
         <ReturnDialog
           title={t.sales.returnTitle}
           lines={lines}
-          onSubmit={(v) => returnSale({ sale_id: id, date: v.date, reason: v.reason, lines: v.lines.map((l) => ({ sale_item_id: l.id, qty: l.qty })) })}
+          onSubmit={async (v) => {
+            let approvals: string[] | undefined;
+            if (returnNeedsApproval) {
+              const a = await approve("refund", v.reason, invoiceNo);
+              if (!a) return { ok: false as const, error: dict.erp.pos.needsApproval };
+              approvals = [a];
+            }
+            return returnSale({ sale_id: id, date: v.date, reason: v.reason, lines: v.lines.map((l) => ({ sale_item_id: l.id, qty: l.qty })), approvals });
+          }}
         />
       )}
       {canCancel && (
         <ReasonDialog
           title={t.sales.cancelTitle}
           description={t.sales.cancelHint}
-          onConfirm={(reason) => cancelSale(id, reason)}
+          onConfirm={async (reason) => {
+            if (!cancelNeedsApproval) return cancelSale(id, reason);
+            const a = await approve("cancel", reason, invoiceNo);
+            if (!a) return { ok: false as const, error: dict.erp.pos.needsApproval };
+            return cancelSale(id, reason, a);
+          }}
           trigger={
             <Button variant="destructive">
               <Ban />

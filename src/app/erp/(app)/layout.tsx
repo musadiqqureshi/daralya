@@ -26,13 +26,14 @@ export default async function ErpLayout({ children }: LayoutProps<"/erp">) {
   const can = session.can;
   const head = { count: "exact" as const, head: true };
 
-  const [pendingVerifications, lowStock, newInquiries, pendingAdjustments, pendingDeliveries, settings] = await Promise.all([
+  const [pendingVerifications, lowStock, newInquiries, pendingAdjustments, pendingDeliveries, settings, pendingOrders] = await Promise.all([
     can("payments.verify") ? count(supabase.from("payments").select("id", head).eq("status", "pending_verification")) : 0,
     can("inventory.view") ? count(supabase.from("v_product_stock").select("product_id", head).eq("is_active", true).eq("is_low", true)) : 0,
     can("inquiries.view") ? count(supabase.from("contact_inquiries").select("id", head).eq("status", "new")) : 0,
     can("inventory.adjust_approve") ? count(supabase.from("stock_adjustments").select("id", head).eq("status", "pending")) : 0,
     session.canAny("deliveries.view", "deliveries.own") ? count(supabase.from("deliveries").select("id", head).in("status", ["pending", "in_transit"])) : 0,
     supabase.from("settings").select("session_timeout_minutes").eq("id", 1).maybeSingle(),
+    can("orders.view") ? count(supabase.from("online_orders").select("id", head).eq("status", "pending")) : 0,
   ]);
   const notices = buildNotices({ pendingVerifications, lowStock, newInquiries, pendingAdjustments, pendingDeliveries }, dict.erp.shell);
   const cookieStore = await cookies();
@@ -44,7 +45,7 @@ export default async function ErpLayout({ children }: LayoutProps<"/erp">) {
     <SidebarProvider defaultOpen={sidebarOpen}>
       <AppSidebar
         perms={perms}
-        badges={{ cash: pendingVerifications || undefined, inventory: (pendingAdjustments + lowStock) || undefined, website: newInquiries || undefined, deliveries: pendingDeliveries || undefined }}
+        badges={{ cash: pendingVerifications || undefined, inventory: (pendingAdjustments + lowStock) || undefined, website: newInquiries || undefined, deliveries: pendingDeliveries || undefined, orders: pendingOrders || undefined }}
       />
       <SidebarInset className="min-w-0 bg-background">
         <Topbar perms={perms} user={{ name: session.profile.full_name, role: session.profile.role }} notices={notices} />

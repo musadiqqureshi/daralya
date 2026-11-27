@@ -5,6 +5,8 @@ import { requireSession } from "@/lib/auth";
 import { getDictionary } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { emailConfigured } from "@/lib/email/send";
+import { getLocale } from "@/lib/i18n/server";
+import { LoyaltySettings, ShopSettings } from "./commerce-settings";
 import { AttendanceSettings, EmailSettings, CompanySettings, InvoiceSettings, ListEditor, PayrollSettings, QrSettings, ScheduleEditor, SecuritySettings, StockSettings, type QrRow, type ScheduleRow } from "./settings-ui";
 
 export default async function SettingsPage() {
@@ -21,6 +23,8 @@ export default async function SettingsPage() {
     supabase.from("work_schedules").select("id, name, start_time, end_time, break_minutes, grace_minutes, half_day_minutes, working_days, is_default, is_active").order("name"),
   ]);
   const init = (s ?? {}) as Record<string, string | number | boolean | null>;
+  const ar = (await getLocale()) === "ar";
+  const { data: storages } = await supabase.from("storages").select("id, name_en, name_ar").eq("is_active", true).order("name_en");
   return (
     <>
       <PageHeader title={t.title} description={t.subtitle} />
@@ -29,6 +33,8 @@ export default async function SettingsPage() {
           { value: "company", label: t.company, content: <CompanySettings initial={init} /> },
           { value: "invoice", label: t.invoice, content: <div className="space-y-6"><InvoiceSettings initial={init} /><QrSettings rows={(qrs ?? []) as QrRow[]} /></div> },
           { value: "stock", label: t.stock, content: <StockSettings initial={init} /> },
+          { value: "shop", label: ar ? "المتجر الإلكتروني" : "Online shop", content: <ShopSettings initial={init} storages={(storages ?? []).map((x) => ({ id: x.id, name: ar ? x.name_ar : x.name_en }))} /> },
+          { value: "loyalty", label: ar ? "الولاء والعضوية" : "Loyalty & tiers", content: <LoyaltySettings initial={init} /> },
           { value: "attendance", label: t.attendance, content: <div className="space-y-6"><AttendanceSettings initial={init} /><ScheduleEditor rows={(schedules ?? []) as ScheduleRow[]} /></div> },
           { value: "payroll", label: t.payroll, content: <PayrollSettings initial={init} /> },
           { value: "email", label: t.email, content: <EmailSettings initial={init} configured={emailConfigured()} /> },

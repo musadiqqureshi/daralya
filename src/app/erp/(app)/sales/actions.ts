@@ -23,6 +23,16 @@ const schema = z.object({
   lines: z.array(z.object({ product_id: uuid, qty, unit_price: money, discount_amount: money.default(0) })).min(1),
   payment: z.object({ amount: money, method_id: uuid, money_account_id: uuid, reference: optText(120), proof_path: optText(300) }).nullable().optional(),
   delivery: z.object({ scheduled_date: isoDate, address: optText(300), notes: optText(300) }).nullable().optional(),
+  /** single-use Admin/Manager approvals (price, discount, removals) */
+  approvals: z.array(uuid).max(10).optional(),
+  /** POS cart the bill came from; cleared once the sale is posted */
+  cart_slot: z.number().int().min(1).max(5).optional(),
+  buyer: z.object({ name: optText(120), phone: optText(30), id_no: optText(30) }).optional(),
+  fulfilment: z.enum(["pickup", "delivery"]).optional(),
+  /** management-defined offers, coupon and loyalty points (computed in the database) */
+  apply_promos: z.boolean().optional(),
+  coupon: z.string().trim().toUpperCase().max(30).optional().or(z.literal("")),
+  redeem_points: z.number().int().min(0).max(10_000_000).optional(),
 });
 export type SaleInput = z.input<typeof schema>;
 
@@ -72,6 +82,7 @@ const returnSchema = z.object({
   reason: z.string().trim().min(3).max(500),
   lines: z.array(z.object({ sale_item_id: uuid, qty: z.coerce.number().min(0) })),
   refund: z.object({ amount: money, method_id: uuid, money_account_id: uuid }).nullable().optional(),
+  approvals: z.array(uuid).max(5).optional(),
 });
 export async function returnSale(input: z.input<typeof returnSchema>): Promise<ActionResult<string>> {
   const parsed = returnSchema.safeParse(input);
@@ -81,6 +92,7 @@ export async function returnSale(input: z.input<typeof returnSchema>): Promise<A
   return callRpc<string>("sale_return_create", { p });
 }
 
-export async function cancelSale(id: string, reason: string): Promise<ActionResult> {
+export async function cancelSale(id: string, reason: string, approval?: string): Promise<ActionResult> {
+  if (approval) return callRpc("sale_cancel_approved", { p_id: id, p_reason: reason, p_approval: approval });
   return callRpc("sale_cancel", { p_id: id, p_reason: reason });
 }

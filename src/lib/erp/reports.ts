@@ -7,12 +7,14 @@ import { createClient } from "@/lib/supabase/server";
 export type ReportCol = { key: string; header: string; kind?: "money" | "number" | "text" | "date" | "status"; align?: "start" | "end" };
 export type Report = { title: string; columns: ReportCol[]; rows: Record<string, unknown>[]; totals?: Record<string, number>; note?: string };
 
-export const REPORTS = ["sales", "purchases", "pl", "inventory", "storage", "receivables", "payables", "commissions", "attendance", "payroll", "expenses", "cashbank", "investors", "trial"] as const;
+export const REPORTS = ["sales", "channels", "staff", "purchases", "pl", "inventory", "storage", "receivables", "payables", "commissions", "attendance", "payroll", "expenses", "cashbank", "investors", "trial"] as const;
 export type ReportName = (typeof REPORTS)[number];
 
 /** Which permission each report needs (any of). */
 export const REPORT_PERMS: Record<ReportName, string[]> = {
   sales: ["sales.view"],
+  channels: ["sales.view_all"],
+  staff: ["sales.view_all"],
   purchases: ["purchases.view"],
   pl: ["reports.financial"],
   inventory: ["inventory.view"],
@@ -148,6 +150,43 @@ export async function buildReport(name: ReportName, p: { from: string; to: strin
         ],
         rows,
         totals: sum(rows, keys),
+      };
+    }
+    case "staff": {
+      const { data } = await supabase.rpc("report_staff", { p_start: p.from, p_end: p.to });
+      return {
+        title: ar ? "أداء الموظفين" : "Staff performance",
+        columns: [
+          { key: "full_name", header: c.name },
+          { key: "invoices", header: t.customers.invoices, kind: "number", align: "end" },
+          { key: "net_sales", header: t.fields.netAmount, kind: "money", align: "end" },
+          { key: "avg_basket", header: ar ? "متوسط الفاتورة" : "Average bill", kind: "money", align: "end" },
+          { key: "discounts", header: c.discount, kind: "money", align: "end" },
+          { key: "returns", header: t.purchases.returned, kind: "money", align: "end" },
+          { key: "approvals", header: t.pos.approvalsLog, kind: "number", align: "end" },
+          { key: "cash", header: ar ? "نقداً" : "Cash", kind: "money", align: "end" },
+          { key: "card", header: ar ? "بطاقة" : "Card", kind: "money", align: "end" },
+          { key: "digital", header: ar ? "رقمي / تحويل" : "STC Pay / transfer", kind: "money", align: "end" },
+          { key: "credit", header: t.fields.outstanding, kind: "money", align: "end" },
+        ],
+        rows: (data ?? []) as Record<string, unknown>[],
+      };
+    }
+    case "channels": {
+      const { data } = await supabase.rpc("report_channels", { p_start: p.from, p_end: p.to });
+      const names: Record<string, string> = ar ? { counter: "نقطة البيع", online: "المتجر الإلكتروني", erp: "فواتير النظام" } : { counter: "Counter (POS)", online: "Online shop", erp: "ERP invoices" };
+      return {
+        title: ar ? "المبيعات حسب القناة" : "Sales by channel",
+        columns: [
+          { key: "channel", header: ar ? "القناة" : "Channel" },
+          { key: "invoices", header: t.customers.invoices, kind: "number", align: "end" },
+          { key: "net_sales", header: t.fields.netAmount, kind: "money", align: "end" },
+          { key: "vat", header: c.vat, kind: "money", align: "end" },
+          { key: "total", header: c.total, kind: "money", align: "end" },
+          { key: "paid", header: t.fields.paid, kind: "money", align: "end" },
+          { key: "outstanding", header: t.fields.outstanding, kind: "money", align: "end" },
+        ],
+        rows: ((data ?? []) as Record<string, unknown>[]).map((r) => ({ ...r, channel: names[String(r.channel)] ?? r.channel })),
       };
     }
     case "commissions": {

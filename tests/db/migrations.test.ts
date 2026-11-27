@@ -16,7 +16,7 @@ describe("seed", () => {
     await db.exec(readFileSync("supabase/seed/seed.sql", "utf8"));
     await db.exec(readFileSync("supabase/seed/seed.sql", "utf8")); // idempotent
     const r = await db.query<{ n: number; imgs: number }>(
-      "select (select count(*)::int from public.products) as n, (select count(*)::int from public.product_images) as imgs");
+      "select (select count(*)::int from public.products where not is_service) as n, (select count(*)::int from public.product_images) as imgs");
     expect(r.rows[0].n).toBe(16);
     expect(r.rows[0].imgs).toBe(16);
     const pub = await db.query("select * from public.v_public_products");

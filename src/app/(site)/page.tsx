@@ -10,6 +10,7 @@ import { SectionHeading } from "@/components/site/section-heading";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { getPublicProducts, getSiteContent } from "@/lib/site/data";
 import { buildFaq } from "@/lib/site/faq";
+import { GUIDES } from "@/lib/site/guides";
 import { faqLd, pageMeta } from "@/lib/site/seo";
 import { publicStorageUrl } from "@/lib/supabase/urls";
 
@@ -115,6 +116,35 @@ export default async function HomePage() {
             ))}
           </ol>
         </div>
+      </section>
+
+      {/* Guides: keyword-rich internal links for "best dates in Madinah", "Ajwa in Madinah"… */}
+      <section aria-labelledby="guides-title" className="container-site pt-24 sm:pt-32">
+        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+          <div className="max-w-2xl">
+            <p className="eyebrow flex items-center gap-3 text-gold-700">
+              <span className="h-px w-8 bg-current opacity-60" aria-hidden />
+              {dict.site.nav.guides}
+            </p>
+            <h2 id="guides-title" className="font-display mt-3 text-4xl leading-[1.08] font-semibold text-balance text-palm-900 sm:text-5xl">
+              {locale === "ar" ? "دليلك إلى تمور المدينة المنورة" : "Your guide to dates in Madinah"}
+            </h2>
+          </div>
+          <Link href="/dates" className="group inline-flex items-center gap-2 font-semibold text-palm-800 hover:text-palm-600">
+            {locale === "ar" ? "كل الأدلة" : "All guides"}
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100" aria-hidden />
+          </Link>
+        </div>
+        <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {GUIDES.map((g) => (
+            <li key={g.slug}>
+              <Link href={`/dates/${g.slug}`} className="flex h-full flex-col rounded-2xl border border-palm-900/10 bg-white/60 p-6 transition-colors hover:border-palm-800/40">
+                <h3 className="text-lg font-semibold text-palm-900">{g.title[locale]}</h3>
+                <p className="mt-2 line-clamp-3 text-[0.95rem] leading-relaxed text-muted-foreground">{g.description[locale]}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Questions buyers ask (also published as FAQPage data for answer engines) */}

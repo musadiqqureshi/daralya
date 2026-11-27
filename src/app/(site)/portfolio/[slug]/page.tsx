@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, MessageCircle } from "lucide-react";
 import { availabilityTone, ProductCard } from "@/components/site/product-card";
 import { JsonLd } from "@/components/site/json-ld";
+import { AddToCart } from "@/components/site/add-to-cart";
 import { ProductGallery } from "@/components/site/product-gallery";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { getPublicProduct, getPublicProducts, getSiteContent } from "@/lib/site/data";
-import { breadcrumbLd, pageMeta, productLd } from "@/lib/site/seo";
+import { breadcrumbLd, pageMeta, productLd, shopProductLd } from "@/lib/site/seo";
+import { getShopProduct } from "@/lib/site/shop";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata(props: PageProps<"/portfolio/[slug]">): Promise<Metadata> {
@@ -20,12 +22,14 @@ export async function generateMetadata(props: PageProps<"/portfolio/[slug]">): P
     (ar ? p.description_ar : p.description_en) ??
     (ar ? `${name} — تمور ${p.variety} من دار العالية للتمور، العوالي، المدينة المنورة.` : `${name} — ${p.variety} dates from Dar Al-Aaliya Dates, Al-Awali, Madinah.`);
   // branded preview (photo + logo) comes from ./opengraph-image
-  return pageMeta({ path: `/portfolio/${p.slug}`, locale, title: name, description, image: false });
+  // "Ajwa Dates — Buy in Madinah" style titles match how people search
+  const title = ar ? `${name} — تمور المدينة المنورة` : `${name} — Madinah Dates`;
+  return pageMeta({ path: `/portfolio/${p.slug}`, locale, title, description, image: false });
 }
 
 export default async function ProductPage(props: PageProps<"/portfolio/[slug]">) {
   const { slug } = await props.params;
-  const [locale, product, all, content] = await Promise.all([getLocale(), getPublicProduct(slug), getPublicProducts(), getSiteContent()]);
+  const [locale, product, all, content, shop] = await Promise.all([getLocale(), getPublicProduct(slug), getPublicProducts(), getSiteContent(), getShopProduct(slug)]);
   if (!product) notFound();
   const dict = await getDictionary(locale);
   const t = dict.site.portfolio;
@@ -44,7 +48,7 @@ export default async function ProductPage(props: PageProps<"/portfolio/[slug]">)
     <>
       <JsonLd
         data={[
-          productLd(product, locale),
+          shop ? shopProductLd(shop, locale) : productLd(product, locale),
           breadcrumbLd([{ name: dict.site.nav.home, path: "/" }, { name: t.title, path: "/portfolio" }, { name, path: `/portfolio/${product.slug}` }], locale),
         ]}
       />
@@ -81,6 +85,18 @@ export default async function ProductPage(props: PageProps<"/portfolio/[slug]">)
                 <SpecRow key={i} label={locale === "ar" ? s.label_ar : s.label_en} value={locale === "ar" ? s.value_ar : s.value_en} />
               ))}
             </dl>
+
+            {shop && (
+              <div className="mt-8 rounded-[1.25rem] border border-palm-900/10 bg-white/70 p-5">
+                <p className="text-2xl font-semibold text-palm-900 tabular-nums">
+                  {shop.price.toFixed(2)} {locale === "ar" ? "ر.س" : "SAR"}
+                  <span className="text-base font-normal text-muted-foreground"> / {shop.unit === "kg" ? (locale === "ar" ? "كغ" : "kg") : dict.units[shop.unit as keyof typeof dict.units] ?? shop.unit}</span>
+                </p>
+                <div className="mt-4">
+                  <AddToCart product={{ id: shop.id, name, unit: shop.unit, price: shop.price, available: shop.available }} />
+                </div>
+              </div>
+            )}
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link

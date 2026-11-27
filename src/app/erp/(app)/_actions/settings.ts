@@ -42,6 +42,31 @@ const settingsSchema = z
     payroll_half_day_factor: z.coerce.number().min(0).max(1),
     payroll_paid_leave: z.boolean(),
     session_timeout_minutes: z.coerce.number().int().min(5).max(1440),
+    // online shop
+    shop_enabled: z.boolean(),
+    shop_storage_id: z.string().uuid().nullable().or(z.literal("")).transform((v) => v || null),
+    shop_delivery_fee: z.coerce.number().min(0).max(10000),
+    shop_free_delivery_over: z.union([z.literal(""), z.null(), z.coerce.number().min(0)]).transform((v) => (v === "" || v === null ? null : v)),
+    shop_cod_enabled: z.boolean(),
+    shop_bank_enabled: z.boolean(),
+    shop_bank_details_en: t(600),
+    shop_bank_details_ar: t(600),
+    shop_min_order: z.coerce.number().min(0).max(100000),
+    shop_notify_emails: t(500),
+    // loyalty & membership
+    loyalty_enabled: z.boolean(),
+    loyalty_points_per_sar: z.coerce.number().min(0).max(100),
+    loyalty_point_value: z.coerce.number().min(0).max(10),
+    loyalty_min_redeem: z.coerce.number().int().min(0).max(1000000),
+    tier_silver_spend: z.coerce.number().min(0),
+    tier_gold_spend: z.coerce.number().min(0),
+    tier_vip_spend: z.coerce.number().min(0),
+    tier_silver_discount: z.coerce.number().min(0).max(50),
+    tier_gold_discount: z.coerce.number().min(0).max(50),
+    tier_vip_discount: z.coerce.number().min(0).max(50),
+    tier_silver_multiplier: z.coerce.number().min(0).max(10),
+    tier_gold_multiplier: z.coerce.number().min(0).max(10),
+    tier_vip_multiplier: z.coerce.number().min(0).max(10),
   })
   .partial();
 
@@ -54,6 +79,7 @@ export async function saveSettings(patch: z.input<typeof settingsSchema>): Promi
   });
   if (res.ok) {
     updateTag(SITE_TAG);
+    updateTag("shop-data");
     revalidatePath("/", "layout");
   }
   return res;

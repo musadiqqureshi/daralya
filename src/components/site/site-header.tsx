@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { LockKeyhole, Menu, X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { LanguageToggle } from "@/components/shared/language-toggle";
+import { CartButton } from "@/components/site/cart-button";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
@@ -24,10 +25,10 @@ export function SiteHeader() {
 
   const nav = [
     { href: "/", label: dict.site.nav.home },
-    { href: "/about", label: dict.site.nav.about },
-    { href: "/#our-dates", label: dict.site.nav.dates },
+    { href: "/shop", label: dict.site.nav.shop },
     { href: "/portfolio", label: dict.site.nav.portfolio },
-    { href: "/quality", label: dict.site.nav.quality },
+    { href: "/dates", label: dict.site.nav.guides },
+    { href: "/about", label: dict.site.nav.about },
     { href: "/contact", label: dict.site.nav.contact },
   ];
   const isActive = (href: string) => (href === "/" ? pathname === "/" : !href.includes("#") && pathname.startsWith(href));
@@ -76,6 +77,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-1.5">
+          <CartButton className={solid ? "text-palm-900 hover:bg-palm-900/5" : "text-cream hover:bg-white/10"} />
           <LanguageToggle
             className={cn("hidden sm:inline-flex", solid ? "text-palm-900 hover:bg-palm-900/5" : "text-cream hover:bg-white/10")}
           />

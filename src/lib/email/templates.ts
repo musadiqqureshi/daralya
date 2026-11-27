@@ -114,3 +114,62 @@ ${table(["Product", "On hand", "Minimum"], r.stock.map((s) => [`${s.low ? "⚠ "
 <p style="margin:16px 0 0;font-size:12px"><a href="${site()}/erp" style="color:#173d32">Open the dashboard</a></p>`;
   return { subject: `${company.name_en} — Daily report ${r.date}`, html: layout(company, `Daily sales & stock report · التقرير اليومي`, body) };
 }
+
+export type OrderMail = {
+  order_no: string;
+  name: string;
+  status: string;
+  items: { name: string; qty: number; unit: string; total: number }[];
+  subtotal: number;
+  discount: number;
+  delivery_fee: number;
+  vat: number;
+  total: number;
+  payment_method: "cod" | "bank_transfer";
+  bank_details?: string | null;
+  track_url: string;
+  note?: string | null;
+};
+const STATUS_TEXT: Record<string, string> = {
+  pending: "We received your order · استلمنا طلبك",
+  confirmed: "Your order is confirmed · تم تأكيد طلبك",
+  packing: "Your order is being packed · جارٍ تجهيز طلبك",
+  dispatched: "Your order is on its way · طلبك في الطريق",
+  delivered: "Your order was delivered · تم توصيل طلبك",
+  cancelled: "Your order was cancelled · تم إلغاء طلبك",
+};
+
+/** Online order confirmation / status update for the customer. */
+export function orderEmail(company: Company, o: OrderMail) {
+  const title = STATUS_TEXT[o.status] ?? o.status;
+  const rows = o.items.map((i) => [i.name, `${i.qty} ${i.unit}`, money(i.total)]);
+  const totals = [
+    ["Subtotal", o.subtotal],
+    ...(o.discount ? [["Discount", -o.discount]] : []),
+    ...(o.delivery_fee ? [["Delivery", o.delivery_fee]] : []),
+    ...(o.vat ? [["VAT", o.vat]] : []),
+  ] as [string, number][];
+  const body = `
+<p style="margin:0 0 12px">Hello ${esc(o.name)},</p>
+<p style="margin:0 0 12px">Order <b>${esc(o.order_no)}</b> · ${esc(title)}</p>
+${o.note ? `<p style="margin:0 0 12px;background:#f8f4eb;padding:10px;border-radius:8px">${esc(o.note)}</p>` : ""}
+${table(["Item", "Qty", "SAR"], rows)}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px">
+${totals.map(([k, v]) => `<tr><td style="padding:3px 8px;color:#6b6a62">${k}</td><td style="padding:3px 8px;text-align:right">${money(v)}</td></tr>`).join("")}
+<tr><td style="padding:6px 8px;font-weight:bold;color:#173d32;border-top:1px solid #173d32">Total</td><td style="padding:6px 8px;text-align:right;font-weight:bold;color:#173d32;border-top:1px solid #173d32">SAR ${money(o.total)}</td></tr>
+</table>
+<p style="margin:16px 0 8px">Payment: <b>${o.payment_method === "cod" ? "Cash on delivery / pickup · الدفع عند الاستلام" : "Bank transfer · تحويل بنكي"}</b></p>
+${o.payment_method === "bank_transfer" && o.bank_details ? `<p style="margin:0 0 12px;white-space:pre-line;background:#f8f4eb;padding:10px;border-radius:8px">${esc(o.bank_details)}\nReference: ${esc(o.order_no)}</p>` : ""}
+<p style="margin:18px 0"><a href="${esc(o.track_url)}" style="background:#173d32;color:#f8f4eb;text-decoration:none;padding:10px 18px;border-radius:999px;font-weight:600">Track your order · تتبع طلبك</a></p>`;
+  return { subject: `${company.name_en} — Order ${o.order_no}: ${title.split(" · ")[0]}`, html: layout(company, title, body) };
+}
+
+/** One-time sign-in link to see past online orders. */
+export function orderHistoryLinkEmail(company: Company, link: string) {
+  const body = `
+<p style="margin:0 0 12px">Use this link to see your orders with ${esc(company.name_en)}. It works for 30 minutes.</p>
+<p style="margin:0 0 12px" dir="rtl">استخدم هذا الرابط لعرض طلباتك. صالح لمدة 30 دقيقة.</p>
+<p style="margin:18px 0"><a href="${esc(link)}" style="background:#173d32;color:#f8f4eb;text-decoration:none;padding:10px 18px;border-radius:999px;font-weight:600">View my orders · عرض طلباتي</a></p>
+<p style="font-size:12px;color:#6b6a62">If you did not ask for this, you can ignore this email.</p>`;
+  return { subject: `${company.name_en} — your orders`, html: layout(company, "Your orders · طلباتك", body) };
+}

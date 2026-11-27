@@ -1,3 +1,4 @@
+import { CartProvider } from "@/components/site/cart-context";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
@@ -9,6 +10,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
   const [locale, content] = await Promise.all([getLocale(), getSiteContent()]);
   const dict = await getDictionary(locale);
   return (
+    <CartProvider>
     <div className="flex min-h-screen flex-col bg-cream">
       <JsonLd data={[organizationLd(content, locale), websiteLd(locale)]} />
       <SiteHeader />
@@ -17,5 +19,6 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       </main>
       <SiteFooter content={content} dict={dict} locale={locale} />
     </div>
+    </CartProvider>
   );
 }

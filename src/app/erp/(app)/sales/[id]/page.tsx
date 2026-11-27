@@ -72,7 +72,10 @@ export default async function SalePage(props: PageProps<"/erp/sales/[id]">) {
             canCollect={posted && session.canAny("payments.create", "sales.collect")}
             canRefund={posted && session.can("payments.create")}
             canReturn={posted && session.can("sales.create")}
-            canCancel={posted && session.can("sales.cancel") && !(returns ?? []).length && !paymentIds.length}
+            invoiceNo={s.invoice_no}
+            returnNeedsApproval={!session.can("sales.return")}
+            canCancel={posted && session.canAny("sales.cancel", "sales.create") && !(returns ?? []).length && !paymentIds.length}
+            cancelNeedsApproval={!session.can("sales.cancel")}
             shareText={shareText}
             customerEmail={c.email}
           />

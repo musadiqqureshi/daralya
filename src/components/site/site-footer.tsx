@@ -52,8 +52,11 @@ export function SiteFooter({ content, dict, locale }: { content: SiteContent; di
           <ul className="mt-4 space-y-2.5 text-[0.95rem]">
             {[
               ["/", dict.site.nav.home],
-              ["/about", dict.site.nav.about],
+              ["/shop", dict.site.nav.shop],
               ["/portfolio", dict.site.nav.portfolio],
+              ["/dates", dict.site.nav.guides],
+              ["/track", dict.site.nav.track],
+              ["/about", dict.site.nav.about],
               ["/quality", dict.site.nav.quality],
               ["/contact", dict.site.nav.contact],
               ["/erp", dict.site.nav.erp],

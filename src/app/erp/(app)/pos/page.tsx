@@ -6,7 +6,7 @@ import { monthStart, todayRiyadh } from "@/lib/i18n/format";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { publicStorageUrl } from "@/lib/supabase/urls";
 import { createClient } from "@/lib/supabase/server";
-import { PosScreen, type PosProduct } from "./pos-screen";
+import { PosScreen, type PosProduct, type SavedCart } from "./pos-screen";
 
 type OverviewRow = {
   product_id: string; sku: string; barcode: string | null; name_en: string; name_ar: string; variety: string; grade: string | null;
@@ -23,7 +23,7 @@ export default async function PosPage() {
   const today = todayRiyadh();
   // "my" figures: RLS limits a salesman to his own invoices
   const mine = supabase.from("sales").select("total, returned_total, sale_date").eq("status", "posted").gte("sale_date", monthStart(today));
-  const [{ data: overview }, customers, drivers, storages, accounts, methods, settings, fx, { data: month }, dict] = await Promise.all([
+  const [{ data: overview }, customers, drivers, storages, accounts, methods, settings, fx, { data: month }, dict, { data: carts }] = await Promise.all([
     supabase.rpc("stock_overview"),
     getCustomers(),
     getDrivers(),
@@ -34,7 +34,10 @@ export default async function PosPage() {
     getRates(),
     session.can("sales.view_all") ? mine.eq("created_by", session.userId) : mine,
     getDictionary(locale),
+    supabase.from("pos_carts").select("slot, status, customer_id, storage_id, data, saved_lines").eq("user_id", session.userId).order("slot"),
   ]);
+  const { data: services } = await supabase.from("products").select("id").eq("is_service", true);
+  const serviceIds = new Set((services ?? []).map((x) => x.id as string));
   const rows = (month ?? []) as { total: number; returned_total: number; sale_date: string }[];
   const net = (r: (typeof rows)[number]) => Number(r.total) - Number(r.returned_total);
   const todays = rows.filter((r) => r.sale_date === today);
@@ -53,6 +56,7 @@ export default async function PosPage() {
     wholesale: p.wholesale_price === null ? null : Number(p.wholesale_price),
     stock: p.by_storage ?? {},
     image: publicStorageUrl("products", p.image),
+    service: serviceIds.has(p.product_id),
   }));
   const walkIn = customers.find((c) => /walk-in/i.test(c.name));
 
@@ -79,10 +83,14 @@ export default async function PosPage() {
       accounts={accounts}
       methods={methods}
       vat={{ enabled: Boolean(settings?.vat_enabled), rate: Number(settings?.vat_rate ?? 15) }}
+      loyalty={{ enabled: Boolean(settings?.loyalty_enabled), pointValue: Number(settings?.loyalty_point_value ?? 0), minRedeem: Number(settings?.loyalty_min_redeem ?? 0) }}
       rates={fx.rates}
       totals={{ today: todays.reduce((s, r) => s + net(r), 0), todayCount: todays.length, month: rows.reduce((s, r) => s + net(r), 0), monthCount: rows.length }}
       canCollect={session.canAny("payments.create", "sales.collect") && accounts.length > 0}
+      savedCarts={(carts ?? []) as SavedCart[]}
       canOverridePrice={session.can("sales.price_override")}
+      canDiscount={session.can("sales.discount")}
+      canRemove={session.can("pos.remove_item")}
       canAddCustomer={session.can("customers.manage")}
     />
   );

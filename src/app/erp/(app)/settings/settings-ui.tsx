@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
-type S = Record<string, string | number | boolean | null>;
+export type S = Record<string, string | number | boolean | null>;
 
 function useSettingsForm(initial: S) {
   const [v, setV] = useState<S>(initial);

@@ -1,6 +1,7 @@
 import { getPublicProducts, getSiteContent } from "@/lib/site/data";
 import { SITE_URL } from "@/lib/site/seo";
 import { buildFaq } from "@/lib/site/faq";
+import { GUIDES } from "@/lib/site/guides";
 
 export const revalidate = 3600;
 
@@ -21,10 +22,16 @@ ${c.phone ? `- Phone: ${c.phone}\n` : ""}${c.whatsapp ? `- WhatsApp: ${c.whatsap
 ## Pages
 
 - [Home](${SITE_URL}/): who we are and the varieties we supply
+- [Shop](${SITE_URL}/shop): order dates online by weight (500 g – 5 kg or custom), cash on delivery or bank transfer
+- [Gift box builder](${SITE_URL}/shop/gift-box): build a custom dates gift box with a greeting card
 - [Our Dates](${SITE_URL}/portfolio): full product portfolio
 - [About Us](${SITE_URL}/about): mission, sourcing and wholesale
 - [Quality](${SITE_URL}/quality): sorting, grading and cold storage
 - [Contact](${SITE_URL}/contact): quotation requests, phone and WhatsApp
+
+## Guides to Madinah dates
+
+${GUIDES.map((g) => `- [${g.title.en}](${SITE_URL}/dates/${g.slug}): ${g.answer.en}`).join("\n")}
 
 ## Products
 

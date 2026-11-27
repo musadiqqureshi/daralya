@@ -10,7 +10,7 @@ import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
 import { GroupPicker, ReportView } from "./report-view";
 
-const DATED: ReportName[] = ["sales", "purchases", "pl", "commissions", "attendance", "payroll", "expenses", "cashbank"];
+const DATED: ReportName[] = ["sales", "channels", "staff", "purchases", "pl", "commissions", "attendance", "payroll", "expenses", "cashbank"];
 
 export default async function ReportsPage(props: PageProps<"/erp/reports">) {
   const session = await requireSession();

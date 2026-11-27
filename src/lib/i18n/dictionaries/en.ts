@@ -2,9 +2,9 @@ import { erpEn } from "./erp-en";
 
 export const en = {
   meta: {
-    title: "Dar Al-Aaliya Dates — Premium Saudi Dates",
+    title: "Dar Al-Aaliya Dates — Best Dates in Madinah | Ajwa, Sukkari & More",
     description:
-      "Carefully selected Saudi dates, professionally graded, cold-stored and supplied wholesale and retail by Dar Al-Aaliya Dates.",
+      "Buy the best dates in Madinah: Ajwa, Sukkari, Safawi, Mabroom and more by the kilo, in gift boxes or wholesale, from Al-Awali, Madinah. Order online with delivery.",
   },
   common: {
     brand: "Dar Al-Aaliya Dates",
@@ -109,6 +109,10 @@ export const en = {
   units: { kg: "kg", carton: "carton", box: "box", tray: "tray", piece: "piece" },
   site: {
     nav: {
+      guides: "Dates Guide",
+      shop: "Shop",
+      cart: "Cart",
+      track: "Track order",
       home: "Home",
       about: "About Us",
       dates: "Our Dates",

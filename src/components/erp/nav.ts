@@ -17,6 +17,9 @@ import {
   Settings,
   ShieldCheck,
   ShoppingCart,
+  Globe2,
+  TicketPercent,
+  TrendingUp,
   Snowflake,
   Truck,
   UserRound,
@@ -49,6 +52,8 @@ export const NAV: NavGroup[] = [
       { key: "products", href: "/erp/products", icon: Package, perms: ["products.view"] },
       { key: "purchases", href: "/erp/purchases", icon: ShoppingCart, perms: ["purchases.view"] },
       { key: "sales", href: "/erp/sales", icon: Receipt, perms: ["sales.view"] },
+      { key: "orders", href: "/erp/orders", icon: Globe2, perms: ["orders.view"] },
+      { key: "promotions", href: "/erp/promotions", icon: TicketPercent, perms: ["sales.discount"] },
     ],
   },
   {
@@ -57,6 +62,7 @@ export const NAV: NavGroup[] = [
       { key: "inventory", href: "/erp/inventory", icon: Boxes, perms: ["inventory.view"] },
       { key: "storage", href: "/erp/storage", icon: Snowflake, perms: ["inventory.view", "storage.manage"] },
       { key: "batches", href: "/erp/batches", icon: ScanLine, perms: ["inventory.view"] },
+      { key: "reorder", href: "/erp/reorder", icon: TrendingUp, perms: ["inventory.view", "purchases.view"] },
     ],
   },
   {
@@ -89,7 +95,7 @@ export const NAV: NavGroup[] = [
       { key: "website", href: "/erp/website", icon: Globe, perms: ["website.manage", "inquiries.view"] },
       { key: "users", href: "/erp/users", icon: ShieldCheck, perms: ["users.manage"] },
       { key: "settings", href: "/erp/settings", icon: Settings, perms: ["settings.manage"] },
-      { key: "audit", href: "/erp/audit", icon: ScrollText, perms: ["audit.view"] },
+      { key: "audit", href: "/erp/audit", icon: ScrollText, perms: ["audit.view", "sales.approve"] },
     ],
   },
 ];

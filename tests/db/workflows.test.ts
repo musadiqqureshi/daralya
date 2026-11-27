@@ -330,12 +330,12 @@ describe("row-level security", () => {
   it("hides costs and blocks direct ledger writes for sales staff", async () => {
     const sales = await createUser(db, "sales", "seller");
     await actAs(db, sales, "authenticated");
-    const p = await db.query("select id, name_en, selling_price from public.products");
+    const p = await db.query("select id, name_en, selling_price from public.products where not is_service");
     expect(p.rows.length).toBe(1);
     await expect(db.query("select purchase_price from public.products")).rejects.toThrow(/permission denied/);
     await expect(db.query("select cogs from public.sale_items")).rejects.toThrow(/permission denied/);
     // salesmen are allowed to see the bought price (owner request); warehouse staff are not
-    expect(((await db.query("select * from public.product_costs()")).rows.length)).toBe(1);
+    expect(((await db.query("select c.* from public.product_costs() c join public.products p on p.id = c.product_id where not p.is_service")).rows.length)).toBe(1);
     const lines = await db.query<{ gl_code: string }>("select distinct gl_code from public.journal_lines");
     expect(lines.rows.map((r) => r.gl_code).sort()).toEqual(["1200"]); // only customer lines
     await expect(db.query("insert into public.journal_entries (entry_no, entry_date, source_type) values ('X', current_date, 'hack')"))

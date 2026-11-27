@@ -14,6 +14,8 @@ export function buildFaq(content: SiteContent, products: PublicProduct[], locale
   const reach = [c.phone && (ar ? `الهاتف ${c.phone}` : `phone ${c.phone}`), c.whatsapp && (ar ? `واتساب ${c.whatsapp}` : `WhatsApp ${c.whatsapp}`)].filter(Boolean).join(ar ? " أو " : " or ");
   return ar
     ? [
+        { q: "ما أفضل تمور في المدينة المنورة؟", a: "أشهر تمور المدينة المنورة العجوة، ثم الصفاوي والسكري والمبروم والصقعي والعنبرة. تبيعها دار العالية للتمور في العوالي بالكيلو وفي علب الهدايا وبالجملة، مع الطلب أونلاين والتوصيل." },
+        { q: "أين أشتري عجوة المدينة؟", a: `من دار العالية للتمور في ${c.address.ar} — سائبة بالكيلو أو في علب هدايا أو بالجملة، أو اطلبها من متجرنا الإلكتروني.` },
         { q: "أين تقع دار العالية للتمور؟", a: `نحن في ${c.address.ar}. ساعات العمل: ${c.hours.ar}.` },
         { q: "ما أنواع التمور التي تبيعونها؟", a: `نوفر حالياً: ${list}.` },
         { q: "هل تبيعون بالجملة والتجزئة؟", a: "نعم، نبيع بالجملة والتجزئة للأفراد والمحلات والفنادق والمناسبات." },
@@ -22,6 +24,8 @@ export function buildFaq(content: SiteContent, products: PublicProduct[], locale
         { q: "كيف تحافظون على جودة التمور؟", a: "تُفرز تمورنا وتُصنف باحترافية وتُحفظ في مستودعات مبردة حتى التسليم." },
       ]
     : [
+        { q: "What are the best dates in Madinah?", a: "Madinah is most famous for Ajwa, followed by Safawi, Sukkari, Mabroom, Sagai and Anbara. Dar Al-Aaliya Dates in Al-Awali sells them by the kilo, in gift boxes and wholesale, with online ordering and delivery." },
+        { q: "Where can I buy Ajwa dates in Madinah?", a: `At Dar Al-Aaliya Dates in ${c.address.en} — loose by the kilo, in gift boxes or wholesale — or order from our online shop.` },
         { q: "Where is Dar Al-Aaliya Dates located?", a: `We are in ${c.address.en}. Opening days: ${c.hours.en}.` },
         { q: "Which date varieties do you sell?", a: `We currently supply: ${list}.` },
         { q: "Do you sell wholesale and retail?", a: "Yes. We sell both wholesale and retail — to individuals, shops, hotels and events." },

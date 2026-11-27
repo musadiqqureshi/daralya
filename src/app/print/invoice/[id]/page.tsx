@@ -22,10 +22,14 @@ export default async function InvoicePrint(props: PageProps<"/print/invoice/[id]
   // Only customer-safe columns are read: no cost, profit, commission or investor data.
   const { data: s } = await supabase
     .from("sales")
-    .select("id, invoice_no, sale_date, created_at, currency, fx_rate, subtotal, discount_amount, taxable_amount, vat_rate, vat_amount, total, returned_total, paid_total, pending_total, payment_status, status, notes, customers(name, name_ar, phone, address, city, vat_number)")
+    .select("id, invoice_no, sale_date, created_at, currency, fx_rate, subtotal, discount_amount, taxable_amount, vat_rate, vat_amount, total, returned_total, paid_total, pending_total, payment_status, status, notes, created_by, buyer_name, buyer_phone, buyer_id_no, fulfilment, customers(name, name_ar, phone, address, city, vat_number)")
     .eq("id", id)
     .maybeSingle();
   if (!s) notFound();
+  // count real prints (not toolbar previews): anything after the first copy is marked REPRINT
+  const printNo = sp.autoprint === "1" || sp.reprint === "1" ? ((await supabase.rpc("sale_mark_printed", { p_id: id })).data as number | null) ?? 1 : 0;
+  const reprint = sp.reprint === "1" || printNo > 1;
+  const { data: cashier } = s.created_by ? await supabase.from("profiles").select("full_name").eq("id", s.created_by).maybeSingle() : { data: null };
   const [{ data: items }, { data: settings }, { data: qrs }, { data: allocs }] = await Promise.all([
     supabase.from("sale_items").select("line_no, qty, unit_price, discount_amount, line_total, products(name_en, name_ar, unit)").eq("sale_id", id).order("line_no"),
     supabase.from("settings").select("*").eq("id", 1).single(),
@@ -115,6 +119,11 @@ export default async function InvoicePrint(props: PageProps<"/print/invoice/[id]
         <div className={cn("mt-5 flex justify-between gap-6", receipt && "mt-3 flex-col gap-2 text-center")}>
           <div>
             <h1 className={cn("font-bold tracking-wide text-[#173d32] uppercase", receipt ? "text-[14px]" : "text-[22px]")}>{title}</h1>
+            {reprint && (
+              <p className="mt-1 inline-block border-2 border-[#9b2c2c] px-2 py-0.5 text-[12px] font-bold tracking-widest text-[#9b2c2c]">
+                {lang === "ar" ? "نسخة معادة" : lang === "en" ? "REPRINT" : "REPRINT · نسخة معادة"}
+              </p>
+            )}
             <p className="mt-1">
               <span className="text-[#6b6a62]">{L((d) => d.erp.fields.invoiceNo)}: </span>
               <strong dir="ltr">{s.invoice_no}</strong>
@@ -128,6 +137,12 @@ export default async function InvoicePrint(props: PageProps<"/print/invoice/[id]
               <strong>{statusText}</strong>
               {methods.length > 0 && <span className="text-[#6b6a62]"> · {methods.join(", ")}</span>}
             </p>
+            {cashier?.full_name && (
+              <p>
+                <span className="text-[#6b6a62]">{lang === "ar" ? "الكاشير" : lang === "en" ? "Cashier" : "Cashier / الكاشير"}: </span>
+                {cashier.full_name}
+              </p>
+            )}
           </div>
           <div className={cn("rounded-md border border-[#e6dfd0] p-3", receipt ? "text-start" : "min-w-[42%]")}>
             <p className="text-[10px] font-semibold tracking-wider text-[#8f7036] uppercase">{L((d) => d.erp.print.billTo)}</p>
@@ -135,6 +150,16 @@ export default async function InvoicePrint(props: PageProps<"/print/invoice/[id]
             {c.phone && <p dir="ltr" className="text-start">{c.phone}</p>}
             {(c.address || c.city) && <p>{[c.address, c.city].filter(Boolean).join(", ")}</p>}
             {c.vat_number && <p>{L((d) => d.erp.print.vatNo)}: {c.vat_number}</p>}
+            {(s.buyer_name || s.buyer_phone) && (
+              <p className="mt-1 border-t border-[#e6dfd0] pt-1">
+                {[s.buyer_name, s.buyer_phone && `\u200e${s.buyer_phone}`, s.buyer_id_no && `ID ${s.buyer_id_no}`].filter(Boolean).join(" · ")}
+              </p>
+            )}
+            {s.fulfilment && (
+              <p className="font-semibold">
+                {s.fulfilment === "delivery" ? (lang === "ar" ? "توصيل" : lang === "en" ? "Delivery" : "Delivery / توصيل") : lang === "ar" ? "استلام" : lang === "en" ? "Pickup" : "Pickup / استلام"}
+              </p>
+            )}
           </div>
         </div>
 
@@ -159,7 +184,7 @@ export default async function InvoicePrint(props: PageProps<"/print/invoice/[id]
                       <span className="block text-[#6b6a62]" dir="rtl">{i.products.name_ar}</span>
                     </>
                   )}
-                  {receipt && <span className="block text-[#6b6a62]">{fmtNumber(i.qty, primary, 3)} × {money(i.unit_price)}</span>}
+                  {receipt && <span className="block text-[#6b6a62]">{fmtNumber(i.qty, primary, 3)} × {money(i.unit_price)}{i.products.unit === "kg" ? (lang === "ar" ? " /كجم" : " /kg") : ""}</span>}
                 </td>
                 <td className="px-2 py-1.5 text-end tabular-nums">
                   {fmtNumber(i.qty, primary, 3)} {lang === "ar" ? AR.erp.units[i.products.unit as "kg"] : EN.erp.units[i.products.unit as "kg"]}

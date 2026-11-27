@@ -11,6 +11,7 @@ import { PartyForm } from "@/components/erp/party-form";
 import { PaymentDialog } from "@/components/erp/payment-dialog";
 import { KeyValues, Section } from "@/components/erp/section";
 import { StatCard } from "@/components/erp/stat-card";
+import { LoyaltyCard } from "./loyalty-card";
 import { StatementTable } from "@/components/erp/statement-table";
 import { StatusBadge } from "@/components/erp/status-badge";
 import { UrlTabs } from "@/components/erp/url-tabs";
@@ -35,6 +36,11 @@ export default async function CustomerPage(props: PageProps<"/erp/customers/[id]
 
   const { data: c } = await supabase.from("customers").select("*, drivers(id, name)").eq("id", id).maybeSingle();
   if (!c) notFound();
+  const [{ data: points }, { data: tier }, { data: pointsLog }] = await Promise.all([
+    supabase.rpc("customer_points", { p_customer: id }),
+    supabase.rpc("customer_tier", { p_customer: id }),
+    supabase.from("loyalty_points").select("points, kind, note, created_at").eq("customer_id", id).order("created_at", { ascending: false }).limit(10),
+  ]);
   const [{ data: bal }, sales, payments, statement, { data: drivers }] = await Promise.all([
     supabase.from("v_party_balances").select("balance").eq("party_type", "customer").eq("party_id", id).eq("gl_code", "1200").maybeSingle(),
     loadSales(supabase, locale, { customerId: id }),
@@ -110,6 +116,17 @@ export default async function CustomerPage(props: PageProps<"/erp/customers/[id]
         <StatCard label={t.customers.totalBilled} value={fmtMoney(billed, locale)} hint={`${posted.length} ${t.customers.invoices}`} />
         <StatCard label={t.status.pending_verification} value={fmtMoney(pending, locale)} />
         <StatCard label={t.fields.creditLimit} value={c.credit_limit ? fmtMoney(c.credit_limit, locale) : "—"} tone={c.credit_limit && balance > Number(c.credit_limit) ? "negative" : "default"} />
+      </div>
+
+      <div className="mt-6">
+          <LoyaltyCard
+          id={id}
+          points={Number(points ?? 0)}
+          tier={String(tier ?? "standard")}
+          override={(c.tier_override as string | null) ?? null}
+          canManage={session.can("sales.discount")}
+          history={(pointsLog ?? []) as { points: number; kind: string; note: string | null; created_at: string }[]}
+        />
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[1fr_20rem]">

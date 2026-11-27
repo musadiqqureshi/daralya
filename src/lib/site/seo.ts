@@ -2,10 +2,18 @@ import type { Metadata } from "next";
 import type { Locale } from "@/lib/i18n/config";
 import { publicStorageUrl } from "@/lib/supabase/urls";
 import type { SiteContent } from "./content";
+import type { ShopProduct } from "./shop-types";
 import type { PublicProduct } from "./types";
 
-/** Public origin of the website (production: https://dadmadinah.com). */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://dadmadinah.com").replace(/\/+$/, "");
+/**
+ * Public origin of the website. Vercel serves the site on www and 308-redirects
+ * the bare domain to it, so canonicals, hreflang and the sitemap must use www —
+ * a canonical that redirects is ignored by Google. A bare-domain value in
+ * NEXT_PUBLIC_SITE_URL is upgraded to www for the same reason.
+ */
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.dadmadinah.com")
+  .replace(/\/+$/, "")
+  .replace(/^https?:\/\/dadmadinah\.com$/, "https://www.dadmadinah.com");
 
 /**
  * Both languages are served from the same paths; `?lang=ar` / `?lang=en`
@@ -94,7 +102,12 @@ export function organizationLd(content: SiteContent, locale: Locale) {
       addressCountry: "SA",
     },
     hasMap: c.mapsUrl || undefined,
-    areaServed: { "@type": "Country", name: "Saudi Arabia" },
+    areaServed: [{ "@type": "City", name: locale === "ar" ? "المدينة المنورة" : "Madinah" }, { "@type": "Country", name: "Saudi Arabia" }],
+    priceRange: "SAR",
+    currenciesAccepted: "SAR",
+    paymentAccepted: "Cash, Card, Bank transfer, STC Pay",
+    keywords: locale === "ar" ? "تمور المدينة، عجوة المدينة، تمر سكري، تمور بالجملة، هدايا تمور" : "Madinah dates, Ajwa dates, Sukkari dates, wholesale dates, dates gift boxes",
+    hasOfferCatalog: { "@type": "OfferCatalog", name: locale === "ar" ? "تمور المدينة المنورة" : "Madinah dates", url: abs(localizedUrl("/shop", locale)) },
     openingHoursSpecification: {
       "@type": "OpeningHoursSpecification",
       dayOfWeek: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"],
@@ -152,5 +165,58 @@ export function faqLd(items: { q: string; a: string }[]) {
     "@context": "https://schema.org",
     "@type": "FAQPage",
     mainEntity: items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  };
+}
+
+/** Article structured data for a buyer guide. */
+export function articleLd(g: { slug: string; title: string; description: string; updated: string; keywords: string[] }, locale: Locale) {
+  const url = abs(localizedUrl(`/dates/${g.slug}`, locale));
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "@id": `${url}#article`,
+    headline: g.title,
+    description: g.description,
+    inLanguage: locale,
+    url,
+    mainEntityOfPage: url,
+    datePublished: g.updated,
+    dateModified: g.updated,
+    keywords: g.keywords.join(", "),
+    image: abs("/opengraph-image"),
+    author: { "@id": `${SITE_URL}/#business` },
+    publisher: { "@id": `${SITE_URL}/#business` },
+    about: { "@type": "Thing", name: locale === "ar" ? "تمور المدينة المنورة" : "Madinah dates" },
+  };
+}
+
+/** Product with a live Offer (price, availability) — eligible for Google product rich results. */
+export function shopProductLd(p: ShopProduct, locale: Locale) {
+  const ar = locale === "ar";
+  const url = abs(localizedUrl(`/portfolio/${p.slug}`, locale));
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "@id": `${SITE_URL}/portfolio/${p.slug}#product`,
+    url,
+    name: ar ? p.name_ar : p.name_en,
+    alternateName: ar ? p.name_en : p.name_ar,
+    sku: p.sku,
+    description: (ar ? p.description_ar : p.description_en) ?? undefined,
+    image: p.images.map((i) => publicStorageUrl("products", i.src)).filter(Boolean),
+    category: ar ? "تمور" : "Dates",
+    brand: { "@type": "Brand", name: "Dar Al-Aaliya Dates" },
+    offers: {
+      "@type": "Offer",
+      url,
+      priceCurrency: "SAR",
+      price: p.price.toFixed(2),
+      ...(p.unit === "kg" ? { priceSpecification: { "@type": "UnitPriceSpecification", price: p.price.toFixed(2), priceCurrency: "SAR", referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "KGM" } } } : {}),
+      availability: p.available > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+      seller: { "@id": `${SITE_URL}/#business` },
+      areaServed: "SA",
+      shippingDetails: { "@type": "OfferShippingDetails", shippingDestination: { "@type": "DefinedRegion", addressCountry: "SA" } },
+    },
   };
 }
