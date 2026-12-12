@@ -16,22 +16,42 @@ import { SHOP_TAG } from "@/lib/site/shop";
 import { createAdminClient, hasAdminKey } from "@/lib/supabase/admin";
 
 const basket = z.object({
-  items: z.array(z.object({ product_id: z.string().uuid(), qty: z.number().positive().max(500), box: z.number().int().min(1).max(50).optional() })).min(1).max(60),
+  items: z
+    .array(
+      z.object({
+        product_id: z.string().uuid(),
+        qty: z.number().positive().max(100000),
+        box: z.number().int().min(1).max(50).optional(),
+        package_kg: z.number().positive().max(1000).optional(),
+        boxes: z.number().int().min(1).max(10000).optional(),
+        price: z.number().nonnegative().optional(),
+      }),
+    )
+    .min(1)
+    .max(60),
   boxes: z.array(z.object({ box: z.number().int().min(1).max(50), option_id: z.string().uuid(), card: z.boolean(), message: z.string().max(300) })).max(20).default([]),
   fulfilment: z.enum(["delivery", "pickup"]),
   coupon: z.string().trim().max(30).optional(),
   phone: z.string().trim().max(30).optional(),
+  country: z.string().trim().length(2).default("SA"),
+  city: z.string().trim().max(80).optional(),
 });
 const toRpc = (b: z.infer<typeof basket>) => ({
-  items: b.items.map((i) => ({ product_id: i.product_id, qty: i.qty, box_no: i.box ?? null })),
+  items: b.items.map((i) =>
+    i.package_kg !== undefined
+      ? { product_id: i.product_id, package_kg: i.package_kg, boxes: i.boxes ?? 1, expected_price: i.price ?? null }
+      : { product_id: i.product_id, qty: i.qty, box_no: i.box ?? null },
+  ),
   boxes: b.boxes.map((x) => ({ box_no: x.box, option_id: x.option_id, card: x.card, message: x.message })),
   fulfilment: b.fulfilment,
   coupon: b.coupon || null,
   phone: b.phone || null,
+  country: b.country,
+  city: b.city || null,
 });
 
 export type Quote = {
-  lines: { product_id: string; qty: number; unit_price: number; line_total: number; box_no: number | null; kind: string; name_en: string; name_ar: string }[];
+  lines: { product_id: string; qty: number; unit_price: number; line_total: number; box_no: number | null; kind: string; name_en: string; name_ar: string; grade_en?: string; grade_ar?: string; package_kg?: number | null; boxes?: number | null }[];
   subtotal: number;
   discount: number;
   delivery_fee: number;
@@ -39,6 +59,12 @@ export type Quote = {
   total: number;
   promotions: { name_en: string; name_ar: string; code: string | null; amount: number }[];
   coupon_error: string | null;
+  total_kg: number;
+  zone: "pickup" | "madinah" | "saudi" | "international";
+  delivery: { fee: number | null; free: boolean; quote: boolean; label_en?: string; label_ar?: string };
+  shipping_quote: boolean;
+  packing: { boxes: number; box_kg: number };
+  vat_included: boolean;
 };
 
 const ar = async () => (await getLocale()) === "ar";
@@ -99,7 +125,8 @@ export async function placeOrder(input: z.input<typeof checkout>): Promise<Actio
 export type Tracked = {
   order_no: string; status: string; created_at: string; fulfilment: string; payment_method: string; payment_status: string; name: string;
   subtotal: number; discount: number; delivery_fee: number; vat: number; total: number;
-  items: { name_en: string; name_ar: string; qty: number; unit: string; line_total: number; kind: string; box_no: number | null }[];
+  vat_included: boolean; shipping_quote: boolean; total_kg: number | null; packing_note: string | null;
+  items: { name_en: string; name_ar: string; grade_en: string | null; grade_ar: string | null; qty: number; unit: string; unit_price: number; line_total: number; kind: string; box_no: number | null; package_kg: number | null; boxes: number | null }[];
   events: { status: string; at: string }[];
 };
 export async function trackOrder(no: string, key: string): Promise<Tracked | null> {

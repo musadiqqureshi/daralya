@@ -11,7 +11,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
   const dict = await getDictionary(locale);
   return (
     <CartProvider>
-    <div className="flex min-h-screen flex-col bg-cream">
+    <div className="theme-maroon flex min-h-screen flex-col bg-cream">
       <JsonLd data={[organizationLd(content, locale), websiteLd(locale)]} />
       <SiteHeader />
       <main id="main" className="flex-1">

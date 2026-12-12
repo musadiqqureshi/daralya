@@ -26,7 +26,6 @@ export function SiteHeader() {
   const nav = [
     { href: "/", label: dict.site.nav.home },
     { href: "/shop", label: dict.site.nav.shop },
-    { href: "/portfolio", label: dict.site.nav.portfolio },
     { href: "/dates", label: dict.site.nav.guides },
     { href: "/about", label: dict.site.nav.about },
     { href: "/contact", label: dict.site.nav.contact },
@@ -104,7 +103,7 @@ export function SiteHeader() {
             >
               <Menu className="size-5" />
             </SheetTrigger>
-            <SheetContent side={locale === "ar" ? "left" : "right"} className="w-[86vw] max-w-sm border-none bg-palm-900 p-0 text-cream [&>button]:hidden">
+            <SheetContent side={locale === "ar" ? "left" : "right"} className="theme-maroon w-[86vw] max-w-sm border-none bg-palm-900 p-0 text-cream [&>button]:hidden">
               <SheetHeader className="flex-row items-center justify-between border-b border-white/10 px-5 py-4">
                 <SheetTitle className="text-cream">
                   <Logo name={locale === "ar" ? "دار العالية" : "Dar Al-Aaliya"} sub={locale === "ar" ? "للتمور" : "Dates"} tone="light" markClassName="h-7" />

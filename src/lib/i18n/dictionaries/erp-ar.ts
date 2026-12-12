@@ -3,6 +3,7 @@ import type { ErpDict } from "./erp-types";
 export const erpAr: ErpDict = {
   nav: {
     groups: { overview: "نظرة عامة", trade: "التجارة", stock: "المخزون والتخزين", logistics: "اللوجستيات", people: "الموظفون", finance: "المالية", admin: "الإدارة" },
+    catalog: "الأصناف والدرجات",
     orders: "الطلبات الإلكترونية",
     promotions: "العروض والكوبونات",
     reorder: "إعادة الطلب والتوقعات",

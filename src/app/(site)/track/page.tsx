@@ -13,8 +13,8 @@ export const dynamic = "force-dynamic";
 
 const STEPS = ["pending", "confirmed", "packing", "dispatched", "delivered"] as const;
 const LABEL = {
-  en: { pending: "Received", confirmed: "Confirmed", packing: "Packing", dispatched: "On the way", delivered: "Delivered", cancelled: "Cancelled" },
-  ar: { pending: "تم الاستلام", confirmed: "تم التأكيد", packing: "جارٍ التجهيز", dispatched: "في الطريق", delivered: "تم التوصيل", cancelled: "ملغى" },
+  en: { pending: "Received", confirmed: "Processing", packing: "Packed", dispatched: "Shipped / out for delivery", delivered: "Delivered", cancelled: "Cancelled" },
+  ar: { pending: "تم الاستلام", confirmed: "قيد التجهيز", packing: "تم التغليف", dispatched: "تم الشحن / في الطريق", delivered: "تم التوصيل", cancelled: "ملغى" },
 };
 
 export default async function TrackPage(props: PageProps<"/track">) {
@@ -65,7 +65,14 @@ export default async function TrackPage(props: PageProps<"/track">) {
                 <li key={k} className="flex justify-between gap-4 py-3 text-[0.95rem]">
                   <span>
                     {ar ? i.name_ar : i.name_en}
-                    {i.kind === "item" && <span className="text-muted-foreground"> · {i.unit === "kg" ? fmtWeight(Number(i.qty), ar) : Number(i.qty)}</span>}
+                    {i.grade_en && <span className="font-medium"> — {ar ? i.grade_ar ?? i.grade_en : i.grade_en}</span>}
+                    {i.kind === "item" && i.package_kg ? (
+                      <span className="block text-sm text-muted-foreground">
+                        {fmtWeight(Number(i.package_kg), ar)} × {i.boxes} {ar ? "علب" : "boxes"} = {fmtWeight(Number(i.qty), ar)} · {Number(i.unit_price).toFixed(2)} {ar ? "ر.س/كغ" : "SAR/kg"}
+                      </span>
+                    ) : (
+                      i.kind === "item" && <span className="text-muted-foreground"> · {i.unit === "kg" ? fmtWeight(Number(i.qty), ar) : Number(i.qty)}</span>
+                    )}
                     {i.box_no && <span className="text-xs text-gold-700"> · {ar ? `علبة ${i.box_no}` : `Box ${i.box_no}`}</span>}
                   </span>
                   <span className="tabular-nums">{sar(i.line_total)}</span>
@@ -75,9 +82,12 @@ export default async function TrackPage(props: PageProps<"/track">) {
             <dl className="ms-auto max-w-sm space-y-1.5">
               <div className="flex justify-between"><dt className="text-muted-foreground">{ar ? "المجموع" : "Subtotal"}</dt><dd className="tabular-nums">{sar(o.subtotal)}</dd></div>
               {Number(o.discount) > 0 && <div className="flex justify-between text-palm-700"><dt>{ar ? "الخصم" : "Discount"}</dt><dd className="tabular-nums">− {sar(o.discount)}</dd></div>}
-              {Number(o.delivery_fee) > 0 && <div className="flex justify-between"><dt className="text-muted-foreground">{ar ? "التوصيل" : "Delivery"}</dt><dd className="tabular-nums">{sar(o.delivery_fee)}</dd></div>}
-              {Number(o.vat) > 0 && <div className="flex justify-between"><dt className="text-muted-foreground">{ar ? "الضريبة" : "VAT"}</dt><dd className="tabular-nums">{sar(o.vat)}</dd></div>}
+              {o.total_kg ? <div className="flex justify-between"><dt className="text-muted-foreground">{ar ? "الوزن الإجمالي" : "Total weight"}</dt><dd className="tabular-nums">{fmtWeight(Number(o.total_kg), ar)}</dd></div> : null}
+              {o.fulfilment === "delivery" && <div className="flex justify-between"><dt className="text-muted-foreground">{ar ? "التوصيل" : "Delivery"}</dt><dd className="tabular-nums">{o.shipping_quote ? (ar ? "يُحدد قريباً" : "To be confirmed") : Number(o.delivery_fee) > 0 ? sar(o.delivery_fee) : ar ? "مجاني" : "Free"}</dd></div>}
+              {Number(o.vat) > 0 && !o.vat_included && <div className="flex justify-between"><dt className="text-muted-foreground">{ar ? "الضريبة" : "VAT"}</dt><dd className="tabular-nums">{sar(o.vat)}</dd></div>}
               <div className="flex justify-between border-t border-palm-900/15 pt-2 text-lg font-semibold text-palm-900"><dt>{ar ? "الإجمالي" : "Total"}</dt><dd className="tabular-nums">{sar(o.total)}</dd></div>
+              {Number(o.vat) > 0 && o.vat_included && <p className="text-end text-xs text-muted-foreground">{ar ? `شامل الضريبة ${sar(o.vat)}` : `Includes VAT ${sar(o.vat)}`}</p>}
+              {o.packing_note && <p className="text-end text-xs text-muted-foreground">{o.packing_note}</p>}
             </dl>
             {o.payment_method === "bank_transfer" && o.payment_status !== "paid" && o.status !== "cancelled" && (
               <div className="rounded-2xl border border-gold-500/40 bg-gold-100/50 p-5">

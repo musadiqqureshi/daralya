@@ -40,3 +40,9 @@ export async function cancelOrder(id: string, reason: string): Promise<ActionRes
 export async function logWhatsApp(id: string, note: string): Promise<ActionResult> {
   return callRpc<undefined>("online_order_log", { p_id: id, p_note: note, p_notified: "whatsapp" }, false);
 }
+
+/** Shipping charge for an order whose delivery band is "quoted". */
+export async function setOrderShipping(id: string, fee: number): Promise<ActionResult> {
+  if (!(fee >= 0)) return { ok: false, error: "Enter a valid shipping charge." };
+  return callRpc<undefined>("online_order_set_shipping", { p_id: id, p_fee: fee }, ["/erp/orders"]);
+}

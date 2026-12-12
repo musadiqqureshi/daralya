@@ -4,7 +4,8 @@ import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import { Hero } from "@/components/site/hero";
 import { JsonLd } from "@/components/site/json-ld";
-import { ProductCard } from "@/components/site/product-card";
+import { VarietyCard } from "@/components/site/variety-card";
+import { getCatalog } from "@/lib/site/shop";
 import { Reveal } from "@/components/site/reveal";
 import { SectionHeading } from "@/components/site/section-heading";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
@@ -23,8 +24,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HomePage() {
   const [locale, content, products] = await Promise.all([getLocale(), getSiteContent(), getPublicProducts()]);
   const dict = await getDictionary(locale);
-  // every published product, featured varieties first
-  const featured = [...products].sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || a.sort_order - b.sort_order);
+  // every variety on sale, in the shop's order
+  const featured = (await getCatalog()).filter((v) => v.grades.length);
   const varieties = Array.from(new Set(products.map((p) => p.variety)));
   const faq = buildFaq(content, products, locale);
 
@@ -67,7 +68,7 @@ export default async function HomePage() {
         <div className="container-site">
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <SectionHeading eyebrow={dict.site.home.featuredEyebrow} title={dict.site.home.featuredTitle} />
-            <Link href="/portfolio" className="group inline-flex items-center gap-2 font-semibold text-palm-800 hover:text-palm-600">
+            <Link href="/shop" className="group inline-flex items-center gap-2 font-semibold text-palm-800 hover:text-palm-600">
               {dict.site.home.featuredLink}
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100" aria-hidden />
             </Link>
@@ -76,7 +77,7 @@ export default async function HomePage() {
             <ul className="mt-12 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
               {featured.map((p, i) => (
                 <Reveal as="li" key={p.id} delay={(i % 4) * 0.06}>
-                  <ProductCard product={p} locale={locale} dict={dict} />
+                  <VarietyCard v={p} ar={locale === "ar"} priority={i < 4} />
                 </Reveal>
               ))}
             </ul>

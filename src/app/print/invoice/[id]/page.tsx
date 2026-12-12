@@ -31,7 +31,7 @@ export default async function InvoicePrint(props: PageProps<"/print/invoice/[id]
   const reprint = sp.reprint === "1" || printNo > 1;
   const { data: cashier } = s.created_by ? await supabase.from("profiles").select("full_name").eq("id", s.created_by).maybeSingle() : { data: null };
   const [{ data: items }, { data: settings }, { data: qrs }, { data: allocs }] = await Promise.all([
-    supabase.from("sale_items").select("line_no, qty, unit_price, discount_amount, line_total, products(name_en, name_ar, unit)").eq("sale_id", id).order("line_no"),
+    supabase.from("sale_items").select("line_no, qty, unit_price, discount_amount, line_total, name_en_snapshot, name_ar_snapshot, products(name_en, name_ar, unit)").eq("sale_id", id).order("line_no"),
     supabase.from("settings").select("*").eq("id", 1).single(),
     supabase.from("invoice_qr_codes").select("label_en, label_ar, url, position, size_px").eq("is_enabled", true).order("sort_order"),
     supabase.from("payment_allocations").select("payments(status, payment_methods(name_en, name_ar))").eq("doc_type", "sale").eq("doc_id", id),
@@ -175,7 +175,10 @@ export default async function InvoicePrint(props: PageProps<"/print/invoice/[id]
             </tr>
           </thead>
           <tbody>
-            {((items ?? []) as unknown as { line_no: number; qty: number; unit_price: number; discount_amount: number; line_total: number; products: { name_en: string; name_ar: string; unit: string } }[]).map((i) => (
+            {((items ?? []) as unknown as { line_no: number; qty: number; unit_price: number; discount_amount: number; line_total: number; name_en_snapshot: string | null; name_ar_snapshot: string | null; products: { name_en: string; name_ar: string; unit: string } }[])
+              // the invoice shows names as they were when sold
+              .map((i) => ({ ...i, products: { ...i.products, name_en: i.name_en_snapshot ?? i.products.name_en, name_ar: i.name_ar_snapshot ?? i.products.name_ar } }))
+              .map((i) => (
               <tr key={i.line_no} className="border-b border-[#e6dfd0] align-top">
                 <td className="px-2 py-1.5">
                   {itemName(i.products) ?? (

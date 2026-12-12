@@ -53,7 +53,6 @@ export function SiteFooter({ content, dict, locale }: { content: SiteContent; di
             {[
               ["/", dict.site.nav.home],
               ["/shop", dict.site.nav.shop],
-              ["/portfolio", dict.site.nav.portfolio],
               ["/dates", dict.site.nav.guides],
               ["/track", dict.site.nav.track],
               ["/about", dict.site.nav.about],

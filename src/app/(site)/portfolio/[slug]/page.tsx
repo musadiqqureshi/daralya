@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowLeft, MessageCircle } from "lucide-react";
 import { availabilityTone, ProductCard } from "@/components/site/product-card";
 import { JsonLd } from "@/components/site/json-ld";
-import { AddToCart } from "@/components/site/add-to-cart";
 import { ProductGallery } from "@/components/site/product-gallery";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { getPublicProduct, getPublicProducts, getSiteContent } from "@/lib/site/data";
 import { breadcrumbLd, pageMeta, productLd, shopProductLd } from "@/lib/site/seo";
-import { getShopProduct } from "@/lib/site/shop";
+import { getShopProduct, getVarietyByGradeSlug } from "@/lib/site/shop";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata(props: PageProps<"/portfolio/[slug]">): Promise<Metadata> {
@@ -29,6 +28,9 @@ export async function generateMetadata(props: PageProps<"/portfolio/[slug]">): P
 
 export default async function ProductPage(props: PageProps<"/portfolio/[slug]">) {
   const { slug } = await props.params;
+  // products are now sold as grades of a variety: send old links (and search engines) there
+  const variety = await getVarietyByGradeSlug(slug);
+  if (variety) permanentRedirect(`/shop/${variety.slug}`);
   const [locale, product, all, content, shop] = await Promise.all([getLocale(), getPublicProduct(slug), getPublicProducts(), getSiteContent(), getShopProduct(slug)]);
   if (!product) notFound();
   const dict = await getDictionary(locale);
@@ -85,18 +87,6 @@ export default async function ProductPage(props: PageProps<"/portfolio/[slug]">)
                 <SpecRow key={i} label={locale === "ar" ? s.label_ar : s.label_en} value={locale === "ar" ? s.value_ar : s.value_en} />
               ))}
             </dl>
-
-            {shop && (
-              <div className="mt-8 rounded-[1.25rem] border border-palm-900/10 bg-white/70 p-5">
-                <p className="text-2xl font-semibold text-palm-900 tabular-nums">
-                  {shop.price.toFixed(2)} {locale === "ar" ? "ر.س" : "SAR"}
-                  <span className="text-base font-normal text-muted-foreground"> / {shop.unit === "kg" ? (locale === "ar" ? "كغ" : "kg") : dict.units[shop.unit as keyof typeof dict.units] ?? shop.unit}</span>
-                </p>
-                <div className="mt-4">
-                  <AddToCart product={{ id: shop.id, name, unit: shop.unit, price: shop.price, available: shop.available }} />
-                </div>
-              </div>
-            )}
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link

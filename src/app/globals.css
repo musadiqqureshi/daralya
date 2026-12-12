@@ -4,17 +4,38 @@
 
 @custom-variant dark (&:is(.dark *));
 
+:root {
+  --brand-950: #0c211b;
+  --brand-900: #12302a;
+  --brand-800: #173d32;
+  --brand-700: #1f5143;
+  --brand-600: #2b6a58;
+  --brand-100: #dfe9e4;
+  --brand-50: #eef4f1;
+}
+
+/* Public website: warm cream, deep burgundy / maroon and gold (developer brief v1.0). The ERP keeps palm green. */
+.theme-maroon {
+  --brand-950: #24070d;
+  --brand-900: #3a0d17;
+  --brand-800: #5a1423;
+  --brand-700: #721c2e;
+  --brand-600: #8c2a3e;
+  --brand-100: #f2e1e3;
+  --brand-50: #f9f0f1;
+}
+
 /* ---------------------------------------------------------------------
    Dar Al-Aaliya design tokens
    --------------------------------------------------------------------- */
 @theme inline {
-  --color-palm-950: #0c211b;
-  --color-palm-900: #12302a;
-  --color-palm-800: #173d32;
-  --color-palm-700: #1f5143;
-  --color-palm-600: #2b6a58;
-  --color-palm-100: #dfe9e4;
-  --color-palm-50: #eef4f1;
+  --color-palm-950: var(--brand-950);
+  --color-palm-900: var(--brand-900);
+  --color-palm-800: var(--brand-800);
+  --color-palm-700: var(--brand-700);
+  --color-palm-600: var(--brand-600);
+  --color-palm-100: var(--brand-100);
+  --color-palm-50: var(--brand-50);
   --color-gold-700: #8f7036;
   --color-gold-600: #a98843;
   --color-gold-500: #c8a45d;

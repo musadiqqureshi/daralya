@@ -6,7 +6,7 @@ import { getDictionary } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { emailConfigured } from "@/lib/email/send";
 import { getLocale } from "@/lib/i18n/server";
-import { LoyaltySettings, ShopSettings } from "./commerce-settings";
+import { DeliveryRulesSettings, LoyaltySettings, PackageSettings, ShopSettings, type RuleRow } from "./commerce-settings";
 import { AttendanceSettings, EmailSettings, CompanySettings, InvoiceSettings, ListEditor, PayrollSettings, QrSettings, ScheduleEditor, SecuritySettings, StockSettings, type QrRow, type ScheduleRow } from "./settings-ui";
 
 export default async function SettingsPage() {
@@ -24,7 +24,15 @@ export default async function SettingsPage() {
   ]);
   const init = (s ?? {}) as Record<string, string | number | boolean | null>;
   const ar = (await getLocale()) === "ar";
-  const { data: storages } = await supabase.from("storages").select("id, name_en, name_ar").eq("is_active", true).order("name_en");
+  const [{ data: storages }, { data: pkgs }, { data: rules }] = await Promise.all([
+    supabase.from("storages").select("id, name_en, name_ar").eq("is_active", true).order("name_en"),
+    supabase.from("shop_package_options").select("weight_kg").order("sort_order"),
+    supabase.from("shop_delivery_rules").select("*").order("sort_order"),
+  ]);
+  const ruleRows: RuleRow[] = ((rules ?? []) as Record<string, unknown>[]).map((r) => ({
+    id: String(r.id), zone: r.zone as RuleRow["zone"], min_kg: String(r.min_kg), max_kg: r.max_kg === null ? "" : String(r.max_kg), fee: r.fee === null ? "" : String(r.fee),
+    is_free: Boolean(r.is_free), is_quote: Boolean(r.is_quote), label_en: String(r.label_en ?? ""), label_ar: String(r.label_ar ?? ""), sort_order: Number(r.sort_order), is_active: Boolean(r.is_active),
+  }));
   return (
     <>
       <PageHeader title={t.title} description={t.subtitle} />
@@ -33,7 +41,13 @@ export default async function SettingsPage() {
           { value: "company", label: t.company, content: <CompanySettings initial={init} /> },
           { value: "invoice", label: t.invoice, content: <div className="space-y-6"><InvoiceSettings initial={init} /><QrSettings rows={(qrs ?? []) as QrRow[]} /></div> },
           { value: "stock", label: t.stock, content: <StockSettings initial={init} /> },
-          { value: "shop", label: ar ? "المتجر الإلكتروني" : "Online shop", content: <ShopSettings initial={init} storages={(storages ?? []).map((x) => ({ id: x.id, name: ar ? x.name_ar : x.name_en }))} /> },
+          { value: "shop", label: ar ? "المتجر الإلكتروني" : "Online shop", content: (
+              <div className="space-y-6">
+                <ShopSettings initial={init} storages={(storages ?? []).map((x) => ({ id: x.id, name: ar ? x.name_ar : x.name_en }))} />
+                <PackageSettings initial={(pkgs ?? []).map((p) => Number(p.weight_kg))} />
+                <DeliveryRulesSettings initial={ruleRows} />
+              </div>
+            ) },
           { value: "loyalty", label: ar ? "الولاء والعضوية" : "Loyalty & tiers", content: <LoyaltySettings initial={init} /> },
           { value: "attendance", label: t.attendance, content: <div className="space-y-6"><AttendanceSettings initial={init} /><ScheduleEditor rows={(schedules ?? []) as ScheduleRow[]} /></div> },
           { value: "payroll", label: t.payroll, content: <PayrollSettings initial={init} /> },

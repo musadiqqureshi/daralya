@@ -11,7 +11,7 @@ const fails = async (p: Promise<unknown>, msg: RegExp) => {
 };
 const order = (extra: object = {}) => ({
   items: [{ product_id: ids.ajwa, qty: 2 }],
-  fulfilment: "delivery", address: "Hotel Anwar, room 512", name: "Fatima", phone: "+966 55 123 4567",
+  fulfilment: "delivery", city: "Madinah", country: "SA", address: "Hotel Anwar, room 512", name: "Fatima", phone: "+966 55 123 4567",
   email: "fatima@example.com", payment_method: "cod", locale: "en", ...extra,
 });
 
@@ -25,7 +25,8 @@ beforeAll(async () => {
   ids.ajwa = (await q("insert into public.products (slug, name_en, name_ar, variety, unit, weight_kg, selling_price, is_published) values ('ajwa', 'Ajwa', 'عجوة', 'Ajwa', 'kg', 1, 80, true) returning id"))!;
   ids.sukkari = (await q("insert into public.products (slug, name_en, name_ar, variety, unit, weight_kg, selling_price, is_published) values ('sukkari', 'Sukkari', 'سكري', 'Sukkari', 'kg', 1, 40, true) returning id"))!;
   await rpc(db, "purchase_create", [{ supplier_id: ids.supplier, storage_id: ids.store, lines: [{ product_id: ids.ajwa, qty: 10, unit_price: 40 }, { product_id: ids.sukkari, qty: 20, unit_price: 20 }] }]);
-  await db.query("update public.settings set shop_delivery_fee = 20, shop_free_delivery_over = 500");
+  // Madinah under 5 kg: a SAR 20 fee (the owner's band); 5 kg and more is free
+  await db.query("update public.shop_delivery_rules set fee = 20, is_quote = false where zone = 'madinah' and min_kg = 0");
   ids.box = (await one<{ id: string }>(db, "select id from public.gift_box_options where capacity_kg = 1"))!.id;
   await actAs(db, null); // the shop runs as the service role / anonymous
 });
@@ -42,7 +43,7 @@ describe("online shop", () => {
   it("quotes a basket with delivery fee and a gift box with card", async () => {
     const r = await rpc<{ subtotal: number; delivery_fee: number; total: number }>(db, "shop_quote", [{
       items: [{ product_id: ids.ajwa, qty: 0.5, box_no: 1 }, { product_id: ids.sukkari, qty: 0.5, box_no: 1 }],
-      boxes: [{ box_no: 1, option_id: ids.box, card: true, message: "Eid Mubarak" }], fulfilment: "delivery",
+      boxes: [{ box_no: 1, option_id: ids.box, card: true, message: "Eid Mubarak" }], fulfilment: "delivery", city: "Madinah",
     }]);
     // 40 + 20 dates + 30 box + 5 card
     expect(Number(r.subtotal)).toBe(95);
@@ -71,9 +72,9 @@ describe("online shop", () => {
     await actAs(db, owner);
     await db.query("insert into public.promotions (name_en, name_ar, code, kind, value) values ('Eid 10%', 'عيد ١٠٪', 'EID10', 'percent', 10)");
     await actAs(db, null);
-    const r = await rpc<{ discount: number; delivery_fee: number }>(db, "shop_quote", [{ items: [{ product_id: ids.sukkari, qty: 15 }], fulfilment: "delivery", coupon: "eid10" }]);
+    const r = await rpc<{ discount: number; delivery_fee: number }>(db, "shop_quote", [{ items: [{ product_id: ids.sukkari, qty: 15 }], fulfilment: "delivery", city: "Madinah", coupon: "eid10" }]);
     expect(Number(r.discount)).toBe(60);
-    expect(Number(r.delivery_fee)).toBe(0); // 600 − 60 ≥ 500
+    expect(Number(r.delivery_fee)).toBe(0); // 15 kg in Madinah: free from 5 kg
     await fails(rpc(db, "shop_place_order", [order({ coupon: "NOPE" })]), /Coupon not valid/);
   });
 

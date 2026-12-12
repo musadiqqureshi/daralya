@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, MessageCircle, ShoppingBag } from "lucide-react";
 import { JsonLd } from "@/components/site/json-ld";
-import { ProductCard } from "@/components/site/product-card";
+import { VarietyCard } from "@/components/site/variety-card";
+import { getCatalog } from "@/lib/site/shop";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
-import { getPublicProducts, getSiteContent } from "@/lib/site/data";
+import { getSiteContent } from "@/lib/site/data";
 import { GUIDES, getGuide } from "@/lib/site/guides";
 import { articleLd, breadcrumbLd, faqLd, pageMeta } from "@/lib/site/seo";
 
@@ -27,13 +28,14 @@ export default async function GuidePage(props: PageProps<"/dates/[slug]">) {
   const { slug } = await props.params;
   const guide = getGuide(slug);
   if (!guide) notFound();
-  const [locale, products, content] = await Promise.all([getLocale(), getPublicProducts(), getSiteContent()]);
+  const [locale, all, content] = await Promise.all([getLocale(), getCatalog(), getSiteContent()]);
+  const products = all.filter((v) => v.grades.length);
   const dict = await getDictionary(locale);
   const ar = locale === "ar";
   const wanted = (guide.varieties ?? []).map((v) => v.toLowerCase());
   const matches = wanted.length
-    ? products.filter((p) => wanted.some((w) => `${p.variety} ${p.name_en}`.toLowerCase().includes(w)))
-    : products.filter((p) => p.is_featured);
+    ? products.filter((p) => wanted.some((w) => `${p.slug} ${p.name_en}`.toLowerCase().includes(w)))
+    : products;
   const featured = (matches.length ? matches : products).slice(0, 4);
   const others = GUIDES.filter((g) => g.slug !== guide.slug);
   const faq = guide.faq.map((f) => ({ q: f.q[locale], a: f.a[locale] }));
@@ -126,7 +128,7 @@ export default async function GuidePage(props: PageProps<"/dates/[slug]">) {
             <ul className="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
               {featured.map((p) => (
                 <li key={p.id}>
-                  <ProductCard product={p} locale={locale} dict={dict} />
+                  <VarietyCard v={p} ar={ar} />
                 </li>
               ))}
             </ul>

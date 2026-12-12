@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getPublicProducts } from "@/lib/site/data";
 import { GUIDES } from "@/lib/site/guides";
+import { getCatalog } from "@/lib/site/shop";
 import { localizedUrl, SITE_URL } from "@/lib/site/seo";
 import { publicStorageUrl } from "@/lib/supabase/urls";
 
@@ -11,7 +12,8 @@ const xmlEscape = (u: string) => u.replace(/&/g, "&amp;").replace(/</g, "&lt;").
 
 /** Every public page in English and Arabic, linked as hreflang alternates. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const products = await getPublicProducts();
+  const [products, varieties] = await Promise.all([getPublicProducts(), getCatalog()]);
+  const inShop = new Set(varieties.flatMap((v) => v.grades.map((g) => g.slug)));
   const now = new Date();
   const entry = (path: string, priority: number, changeFrequency: "daily" | "weekly" | "monthly" | "yearly", images?: string[]) => {
     const languages = { en: `${SITE_URL}${path}`, ar: `${SITE_URL}${localizedUrl(path, "ar")}` };
@@ -30,8 +32,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...entry("/shop/gift-box", 0.8, "weekly"),
     ...entry("/dates", 0.85, "weekly"),
     ...GUIDES.flatMap((g) => entry(`/dates/${g.slug}`, 0.85, "monthly")),
-    ...entry("/portfolio", 0.9, "weekly"),
-    ...products.flatMap((p) => entry(`/portfolio/${p.slug}`, 0.8, "weekly", p.images.map((i) => publicStorageUrl("products", i.src)).filter((s): s is string => Boolean(s)).slice(0, 3).map(xmlEscape))),
+    ...varieties.filter((v) => v.grades.length).flatMap((v) => entry(`/shop/${v.slug}`, 0.9, "daily", v.images.map((i) => publicStorageUrl("products", i.src)).filter((s): s is string => Boolean(s)).slice(0, 3).map(xmlEscape))),
+    // products not sold in the shop keep their own page
+    ...products.filter((p) => !inShop.has(p.slug)).flatMap((p) => entry(`/portfolio/${p.slug}`, 0.6, "weekly", p.images.map((i) => publicStorageUrl("products", i.src)).filter((s): s is string => Boolean(s)).slice(0, 3).map(xmlEscape))),
     ...entry("/about", 0.7, "monthly"),
     ...entry("/quality", 0.6, "monthly"),
     ...entry("/contact", 0.7, "monthly"),

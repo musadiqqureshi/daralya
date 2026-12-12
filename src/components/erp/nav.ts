@@ -19,6 +19,7 @@ import {
   ShoppingCart,
   Globe2,
   TicketPercent,
+  Layers,
   TrendingUp,
   Snowflake,
   Truck,
@@ -49,6 +50,7 @@ export const NAV: NavGroup[] = [
     items: [
       { key: "customers", href: "/erp/customers", icon: Contact, perms: ["customers.view"] },
       { key: "suppliers", href: "/erp/suppliers", icon: Factory, perms: ["suppliers.view"] },
+      { key: "catalog", href: "/erp/catalog", icon: Layers, perms: ["products.manage"] },
       { key: "products", href: "/erp/products", icon: Package, perms: ["products.view"] },
       { key: "purchases", href: "/erp/purchases", icon: ShoppingCart, perms: ["purchases.view"] },
       { key: "sales", href: "/erp/sales", icon: Receipt, perms: ["sales.view"] },

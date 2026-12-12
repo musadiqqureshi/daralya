@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { Locale } from "@/lib/i18n/config";
 import { publicStorageUrl } from "@/lib/supabase/urls";
 import type { SiteContent } from "./content";
-import type { ShopProduct } from "./shop-types";
+import type { ShopProduct, ShopVariety } from "./shop-types";
 import type { PublicProduct } from "./types";
 
 /**
@@ -218,5 +218,46 @@ export function shopProductLd(p: ShopProduct, locale: Locale) {
       areaServed: "SA",
       shippingDetails: { "@type": "OfferShippingDetails", shippingDestination: { "@type": "DefinedRegion", addressCountry: "SA" } },
     },
+  };
+}
+
+/** A date variety with one Offer per grade (price per kg, availability). */
+export function varietyLd(v: ShopVariety, locale: Locale) {
+  const ar = locale === "ar";
+  const url = abs(localizedUrl(`/shop/${v.slug}`, locale));
+  const prices = v.grades.map((g) => g.price);
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "@id": `${SITE_URL}/shop/${v.slug}#product`,
+    url,
+    name: ar ? v.name_ar : v.name_en,
+    alternateName: ar ? v.name_en : v.name_ar,
+    description: (ar ? v.description_ar : v.description_en) ?? undefined,
+    image: v.images.map((i) => publicStorageUrl("products", i.src)).filter(Boolean),
+    category: ar ? "تمور" : "Dates",
+    brand: { "@type": "Brand", name: "Dar Al-Aaliya Dates" },
+    ...(prices.length
+      ? {
+          offers: {
+            "@type": "AggregateOffer",
+            priceCurrency: "SAR",
+            lowPrice: Math.min(...prices).toFixed(2),
+            highPrice: Math.max(...prices).toFixed(2),
+            offerCount: v.grades.length,
+            offers: v.grades.map((g) => ({
+              "@type": "Offer",
+              name: ar ? g.name_ar : g.name_en,
+              sku: g.sku,
+              url,
+              priceCurrency: "SAR",
+              price: g.price.toFixed(2),
+              priceSpecification: { "@type": "UnitPriceSpecification", price: g.price.toFixed(2), priceCurrency: "SAR", referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "KGM" } },
+              availability: g.sold_out ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+              seller: { "@id": `${SITE_URL}/#business` },
+            })),
+          },
+        }
+      : {}),
   };
 }

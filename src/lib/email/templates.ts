@@ -132,9 +132,9 @@ export type OrderMail = {
 };
 const STATUS_TEXT: Record<string, string> = {
   pending: "We received your order · استلمنا طلبك",
-  confirmed: "Your order is confirmed · تم تأكيد طلبك",
-  packing: "Your order is being packed · جارٍ تجهيز طلبك",
-  dispatched: "Your order is on its way · طلبك في الطريق",
+  confirmed: "Your order is confirmed and being processed · تم تأكيد طلبك وهو قيد التجهيز",
+  packing: "Your order is packed · تم تغليف طلبك",
+  dispatched: "Your order has shipped / is out for delivery · تم شحن طلبك",
   delivered: "Your order was delivered · تم توصيل طلبك",
   cancelled: "Your order was cancelled · تم إلغاء طلبك",
 };

@@ -2,12 +2,13 @@ import { getPublicProducts, getSiteContent } from "@/lib/site/data";
 import { SITE_URL } from "@/lib/site/seo";
 import { buildFaq } from "@/lib/site/faq";
 import { GUIDES } from "@/lib/site/guides";
+import { getCatalog } from "@/lib/site/shop";
 
 export const revalidate = 3600;
 
 /** Plain-language summary for AI assistants and answer engines (llmstxt.org). */
 export async function GET() {
-  const [content, products] = await Promise.all([getSiteContent(), getPublicProducts()]);
+  const [content, products, varieties] = await Promise.all([getSiteContent(), getPublicProducts(), getCatalog()]);
   const c = content.contact;
   const faq = buildFaq(content, products, "en");
   const body = `# Dar Al-Aaliya Dates (دار العالية للتمور)
@@ -22,7 +23,7 @@ ${c.phone ? `- Phone: ${c.phone}\n` : ""}${c.whatsapp ? `- WhatsApp: ${c.whatsap
 ## Pages
 
 - [Home](${SITE_URL}/): who we are and the varieties we supply
-- [Shop](${SITE_URL}/shop): order dates online by weight (500 g – 5 kg or custom), cash on delivery or bank transfer
+- [Shop](${SITE_URL}/shop): order dates online — choose a variety, its quality grade, a box weight (1, 3, 5, 10, 20, 25, 30 kg or custom) and the number of boxes; cash on delivery or bank transfer
 - [Gift box builder](${SITE_URL}/shop/gift-box): build a custom dates gift box with a greeting card
 - [Our Dates](${SITE_URL}/portfolio): full product portfolio
 - [About Us](${SITE_URL}/about): mission, sourcing and wholesale
@@ -32,6 +33,10 @@ ${c.phone ? `- Phone: ${c.phone}\n` : ""}${c.whatsapp ? `- WhatsApp: ${c.whatsap
 ## Guides to Madinah dates
 
 ${GUIDES.map((g) => `- [${g.title.en}](${SITE_URL}/dates/${g.slug}): ${g.answer.en}`).join("\n")}
+
+## Varieties and grades (price per kg, SAR)
+
+${varieties.filter((v) => v.grades.length).map((v) => `- [${v.name_en} (${v.name_ar})](${SITE_URL}/shop/${v.slug}): ${v.grades.map((g) => `${g.name_en} ${g.price.toFixed(2)}${g.sold_out ? " (sold out)" : ""}`).join(", ")}`).join("\n")}
 
 ## Products
 

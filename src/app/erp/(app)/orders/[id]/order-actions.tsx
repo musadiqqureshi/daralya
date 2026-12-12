@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n/client";
-import { cancelOrder, confirmOrder, logWhatsApp, setOrderStatus } from "../actions";
+import { cancelOrder, confirmOrder, logWhatsApp, setOrderShipping, setOrderStatus } from "../actions";
 
-type O = { id: string; no: string; status: string; phone: string; name: string; email: string | null; total: number; saleId: string | null; track: string };
+type O = { id: string; no: string; status: string; quote?: boolean; phone: string; name: string; email: string | null; total: number; saleId: string | null; track: string };
 
 const WA_TEXT = {
   en: {
@@ -34,6 +34,7 @@ export function OrderActions({ order, storages }: { order: O; storages: { id: st
   const [storage, setStorage] = useState("");
   const [note, setNote] = useState("");
   const [email, setEmail] = useState(Boolean(order.email));
+  const [ship, setShip] = useState("");
   const phone = order.phone.replace(/\D/g, "").replace(/^0/, "966");
   const waLink = (key: keyof (typeof WA_TEXT)["en"]) => `https://wa.me/${phone}?text=${encodeURIComponent(WA_TEXT[locale][key](order))}`;
   const nextStatus = order.status === "confirmed" ? "packing" : order.status === "packing" ? "dispatched" : order.status === "dispatched" ? "delivered" : null;
@@ -42,6 +43,21 @@ export function OrderActions({ order, storages }: { order: O; storages: { id: st
 
   return (
     <section className="space-y-4 rounded-2xl border bg-card p-4">
+      {order.status === "pending" && order.quote && (
+        <form
+          className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(() => setOrderShipping(order.id, Number(ship)), { onSuccess: () => setShip("") });
+          }}
+        >
+          <p className="text-sm font-semibold text-amber-900">{ar ? "حدد رسوم الشحن قبل التأكيد" : "Set the shipping charge before confirming"}</p>
+          <div className="flex gap-2">
+            <Input type="number" min="0" step="0.5" inputMode="decimal" value={ship} onChange={(e) => setShip(e.target.value)} placeholder="SAR" aria-label={ar ? "رسوم الشحن" : "Shipping charge"} />
+            <Button type="submit" variant="outline" disabled={pending || ship === ""}>{dict.common.save}</Button>
+          </div>
+        </form>
+      )}
       {order.status === "pending" && (
         <>
           <Field label={dict.erp.fields.storage} htmlFor="ord-storage" hint={ar ? "تلقائي: أول مستودع يتوفر فيه كل شيء" : "Automatic: the first storage that has everything"}>
@@ -50,7 +66,7 @@ export function OrderActions({ order, storages }: { order: O; storages: { id: st
               {storages.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </Field>
-          <Button className="w-full" disabled={pending} onClick={() => run(() => confirmOrder(order.id, storage || null), { success: ar ? "تم تأكيد الطلب وإنشاء الفاتورة" : "Order confirmed and invoiced" })}>
+          <Button className="w-full" disabled={pending || order.quote} onClick={() => run(() => confirmOrder(order.id, storage || null), { success: ar ? "تم تأكيد الطلب وإنشاء الفاتورة" : "Order confirmed and invoiced" })}>
             {pending ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}
             {ar ? "تأكيد وإصدار الفاتورة" : "Confirm & create invoice"}
           </Button>

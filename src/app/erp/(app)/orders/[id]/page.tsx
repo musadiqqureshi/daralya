@@ -17,6 +17,7 @@ type Order = {
   fulfilment: string; city: string | null; address: string | null; hotel: string | null; country: string; preferred_date: string | null; notes: string | null;
   payment_method: string; coupon: string | null; subtotal: number; discount: number; delivery_fee: number; vat_amount: number; total: number; sale_id: string | null; cancel_reason: string | null;
   promotions: { name_en: string; amount: number }[];
+  delivery_zone: string | null; total_kg: number | null; shipping_quote: boolean; packing_note: string | null; vat_included: boolean;
 };
 
 export default async function OrderPage(props: PageProps<"/erp/orders/[id]">) {
@@ -31,7 +32,7 @@ export default async function OrderPage(props: PageProps<"/erp/orders/[id]">) {
   if (!data) notFound();
   const o = data as Order;
   const [{ data: items }, { data: boxes }, { data: events }, storages, { data: sale }] = await Promise.all([
-    sb.from("online_order_items").select("line_no, qty, unit_price, line_total, box_no, kind, products(name_en, name_ar, unit)").eq("order_id", id).order("line_no"),
+    sb.from("online_order_items").select("line_no, qty, unit_price, line_total, box_no, kind, name_en, name_ar, grade_en, grade_ar, package_kg, boxes, products(name_en, name_ar, unit)").eq("order_id", id).order("line_no"),
     sb.from("online_gift_boxes").select("box_no, card, message, gift_box_options(name_en, name_ar)").eq("order_id", id).order("box_no"),
     sb.from("online_order_events").select("status, note, notified, created_at").eq("order_id", id).order("created_at"),
     getStorages(),
@@ -52,10 +53,12 @@ export default async function OrderPage(props: PageProps<"/erp/orders/[id]">) {
           <section className="rounded-2xl border bg-card">
             <table className="w-full text-sm">
               <tbody className="divide-y">
-                {((items ?? []) as unknown as { line_no: number; qty: number; unit_price: number; line_total: number; box_no: number | null; kind: string; products: { name_en: string; name_ar: string; unit: string } }[]).map((i) => (
+                {((items ?? []) as unknown as { line_no: number; qty: number; unit_price: number; line_total: number; box_no: number | null; kind: string; name_en: string | null; name_ar: string | null; grade_en: string | null; grade_ar: string | null; package_kg: number | null; boxes: number | null; products: { name_en: string; name_ar: string; unit: string } }[]).map((i) => (
                   <tr key={i.line_no}>
                     <td className="px-4 py-2">
-                      {ar ? i.products.name_ar : i.products.name_en}
+                      {ar ? i.name_ar ?? i.products.name_ar : i.name_en ?? i.products.name_en}
+                      {i.grade_en && <span className="font-medium"> — {ar ? i.grade_ar ?? i.grade_en : i.grade_en}</span>}
+                      {i.package_kg && <span className="block text-xs text-muted-foreground">{fmtNumber(Number(i.package_kg), locale, 3)} kg × {i.boxes}</span>}
                       {i.box_no && <span className="ms-2 rounded bg-gold-100 px-1.5 text-xs text-palm-900">{ar ? `علبة ${i.box_no}` : `Box ${i.box_no}`}</span>}
                     </td>
                     <td className="px-4 py-2 text-end tabular-nums">{fmtNumber(Number(i.qty), locale, 3)} {dict.erp.units[i.products.unit as "kg"] ?? i.products.unit}</td>
@@ -69,8 +72,10 @@ export default async function OrderPage(props: PageProps<"/erp/orders/[id]">) {
               <div className="flex justify-between"><dt>{dict.common.subtotal}</dt><dd dir="ltr">{money(o.subtotal)}</dd></div>
               {Number(o.discount) > 0 && <div className="flex justify-between text-palm-700"><dt>{dict.common.discount}{o.coupon ? ` (${o.coupon})` : ""}</dt><dd dir="ltr">− {money(o.discount)}</dd></div>}
               {o.promotions?.map((p, i) => <div key={i} className="flex justify-between text-xs text-muted-foreground"><dt>{p.name_en}</dt><dd dir="ltr">{Number(p.amount) ? money(p.amount) : "✓"}</dd></div>)}
-              {Number(o.delivery_fee) > 0 && <div className="flex justify-between"><dt>{ar ? "التوصيل" : "Delivery"}</dt><dd dir="ltr">{money(o.delivery_fee)}</dd></div>}
-              {Number(o.vat_amount) > 0 && <div className="flex justify-between"><dt>{dict.common.vat}</dt><dd dir="ltr">{money(o.vat_amount)}</dd></div>}
+              {o.total_kg && <div className="flex justify-between"><dt>{ar ? "الوزن" : "Total weight"}</dt><dd dir="ltr">{fmtNumber(Number(o.total_kg), locale, 3)} kg</dd></div>}
+              {o.fulfilment === "delivery" && <div className="flex justify-between"><dt>{ar ? "التوصيل" : "Delivery"}{o.delivery_zone ? ` (${o.delivery_zone})` : ""}</dt><dd dir="ltr" className={o.shipping_quote ? "font-semibold text-amber-700" : ""}>{o.shipping_quote ? (ar ? "يحتاج تسعيراً" : "needs a quote") : money(o.delivery_fee)}</dd></div>}
+              {o.packing_note && <div className="text-xs text-muted-foreground">{o.packing_note}</div>}
+              {Number(o.vat_amount) > 0 && <div className="flex justify-between"><dt>{dict.common.vat}{o.vat_included ? (ar ? " (مشمولة)" : " (included)") : ""}</dt><dd dir="ltr">{money(o.vat_amount)}</dd></div>}
               <div className="flex justify-between border-t pt-1 text-base font-semibold"><dt>{dict.common.total}</dt><dd dir="ltr">{money(o.total)}</dd></div>
             </dl>
           </section>
@@ -119,7 +124,7 @@ export default async function OrderPage(props: PageProps<"/erp/orders/[id]">) {
           </section>
           {session.can("orders.manage") && (
             <OrderActions
-              order={{ id: o.id, no: o.order_no, status: o.status, phone: o.phone, name: o.customer_name, email: o.email, total: Number(o.total), saleId: o.sale_id, track }}
+              order={{ id: o.id, no: o.order_no, status: o.status, quote: o.shipping_quote && o.fulfilment === "delivery", phone: o.phone, name: o.customer_name, email: o.email, total: Number(o.total), saleId: o.sale_id, track }}
               storages={storages.map((s) => ({ id: s.id, name: ar ? s.name_ar : s.name_en }))}
             />
           )}

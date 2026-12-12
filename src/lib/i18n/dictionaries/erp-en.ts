@@ -1,6 +1,7 @@
 export const erpEn = {
   nav: {
     groups: { overview: "Overview", trade: "Trading", stock: "Stock & storage", logistics: "Logistics", people: "People", finance: "Finance", admin: "Administration" },
+    catalog: "Catalogue & grades",
     orders: "Online orders",
     promotions: "Promotions",
     reorder: "Reorder & forecast",

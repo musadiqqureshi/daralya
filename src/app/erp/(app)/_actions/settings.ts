@@ -53,6 +53,15 @@ const settingsSchema = z
     shop_bank_details_ar: t(600),
     shop_min_order: z.coerce.number().min(0).max(100000),
     shop_notify_emails: t(500),
+    shop_custom_weight: z.boolean(),
+    shop_custom_min_kg: z.coerce.number().positive().max(10000),
+    shop_custom_max_kg: z.coerce.number().positive().max(10000),
+    shop_custom_step_kg: z.coerce.number().positive().max(1000),
+    shop_max_boxes: z.coerce.number().int().min(1).max(10000),
+    shop_prices_include_vat: z.boolean(),
+    shop_enforce_stock: z.boolean(),
+    shop_shipping_box_kg: z.coerce.number().positive().max(1000),
+    shop_madinah_names: z.string().trim().min(2).max(500),
     // loyalty & membership
     loyalty_enabled: z.boolean(),
     loyalty_points_per_sar: z.coerce.number().min(0).max(100),
@@ -154,4 +163,48 @@ export async function sendDailyReportNow(): Promise<ActionResult<number>> {
   if (!session?.can("settings.manage")) return { ok: false, error: "Permission denied" };
   const res = await mailDailyReport(undefined, session.email ? [session.email] : []);
   return res.ok ? { ok: true, data: res.recipients } : { ok: false, error: res.error ?? "Email failed" };
+}
+
+/** Package weights offered in the shop (one box). */
+export async function savePackagePresets(weights: number[]): Promise<ActionResult> {
+  const clean = [...new Set(weights.map(Number).filter((w) => w > 0 && w <= 1000))].sort((a, b) => a - b);
+  if (!clean.length) return { ok: false, error: "Keep at least one package weight." };
+  const res = await guarded("settings.manage", async ({ supabase }) => {
+    must(await supabase.from("shop_package_options").delete().not("weight_kg", "in", `(${clean.join(",")})`));
+    must(await supabase.from("shop_package_options").upsert(clean.map((w, i) => ({ weight_kg: w, sort_order: i + 1, is_active: true })), { onConflict: "weight_kg" }));
+    return undefined;
+  });
+  if (res.ok) updateTag("shop-data");
+  return res;
+}
+
+const ruleSchema = z.object({
+  id: z.string().uuid().optional(),
+  zone: z.enum(["madinah", "saudi", "international"]),
+  min_kg: z.coerce.number().min(0),
+  max_kg: z.union([z.literal(""), z.null(), z.coerce.number().min(0)]).transform((v) => (v === "" ? null : v)),
+  fee: z.union([z.literal(""), z.null(), z.coerce.number().min(0)]).transform((v) => (v === "" ? null : v)),
+  is_free: z.boolean(),
+  is_quote: z.boolean(),
+  label_en: z.string().trim().max(160).nullable().optional(),
+  label_ar: z.string().trim().max(160).nullable().optional(),
+  sort_order: z.coerce.number().int().min(0).max(999),
+  is_active: z.boolean(),
+});
+/** Replace the delivery bands (destination × weight → fee / free / quoted). */
+export async function saveDeliveryRules(rows: z.input<typeof ruleSchema>[]): Promise<ActionResult> {
+  const parsed = z.array(ruleSchema).max(100).safeParse(rows);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
+  for (const r of parsed.data) if (r.max_kg !== null && r.max_kg < r.min_kg) return { ok: false, error: "A band's maximum must be at least its minimum." };
+  const res = await guarded("settings.manage", async ({ supabase }) => {
+    const keep = parsed.data.filter((r) => r.id).map((r) => r.id!);
+    must(keep.length ? await supabase.from("shop_delivery_rules").delete().not("id", "in", `(${keep.join(",")})`) : await supabase.from("shop_delivery_rules").delete().not("id", "is", null));
+    for (const r of parsed.data) {
+      const { id, ...row } = r;
+      must(id ? await supabase.from("shop_delivery_rules").update(row).eq("id", id) : await supabase.from("shop_delivery_rules").insert(row));
+    }
+    return undefined;
+  });
+  if (res.ok) updateTag("shop-data");
+  return res;
 }
