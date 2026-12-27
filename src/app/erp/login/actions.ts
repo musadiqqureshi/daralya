@@ -21,7 +21,13 @@ export async function signIn(_: ActionResult | null, form: FormData): Promise<Ac
     return { ok: false, error: dict.auth.unavailable };
   }
   if (error || !data.user) return { ok: false, error: dict.auth.invalid };
-  const { data: profile } = await supabase.from("profiles").select("is_active").eq("id", data.user.id).maybeSingle();
+  const { data: profile, error: profileError } = await supabase.from("profiles").select("is_active").eq("id", data.user.id).maybeSingle();
+  if (profileError) {
+    // could not read the profile: our fault, not a disabled account
+    console.error("Profile unreadable at sign-in:", profileError.code, profileError.message);
+    await supabase.auth.signOut();
+    return { ok: false, error: dict.auth.unavailable };
+  }
   if (!profile?.is_active) {
     await supabase.auth.signOut();
     return { ok: false, error: dict.auth.inactive };
