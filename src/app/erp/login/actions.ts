@@ -15,6 +15,11 @@ export async function signIn(_: ActionResult | null, form: FormData): Promise<Ac
   if (!parsed.success) return { ok: false, error: dict.auth.invalid };
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email: parsed.data.email, password: parsed.data.password });
+  // only a 400 means wrong credentials; an outage or a suspended project must not look like one
+  if (error && error.status !== 400) {
+    console.error("Sign-in unavailable:", error.status, error.message);
+    return { ok: false, error: dict.auth.unavailable };
+  }
   if (error || !data.user) return { ok: false, error: dict.auth.invalid };
   const { data: profile } = await supabase.from("profiles").select("is_active").eq("id", data.user.id).maybeSingle();
   if (!profile?.is_active) {

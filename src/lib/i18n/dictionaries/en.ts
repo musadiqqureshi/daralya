@@ -232,6 +232,7 @@ export const en = {
     legal: { privacyTitle: "Privacy policy", termsTitle: "Terms of use", updated: "Last updated" },
   },
   auth: {
+    unavailable: "The system is temporarily unavailable. Your password was not checked. Please try again later or contact the owner.",
     title: "Sign in to the ERP",
     subtitle: "Staff access only. Use the email and password your administrator gave you.",
     email: "Email",
