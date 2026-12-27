@@ -25,7 +25,7 @@ where not exists (select 1 from public.customers);
 
 update public.settings set
   whatsapp = '+966578004821',
-  phone = '0550845703',
+  phone = null,
   address_en = 'Al-Awali, Madinah, Saudi Arabia',
   address_ar = 'العوالي، المدينة المنورة، المملكة العربية السعودية',
   maps_url = 'https://maps.google.com/?q=Al+Awali+Madinah',

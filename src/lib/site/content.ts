@@ -116,7 +116,7 @@ export const defaultContent: SiteContent = {
     image: STOCK.darkPlate,
   },
   contact: {
-    phone: "0550845703",
+    phone: "0578004821",
     whatsapp: "+966578004821",
     email: "",
     address: { en: "Al-Awali, Madinah, Saudi Arabia", ar: "العوالي، المدينة المنورة، المملكة العربية السعودية" },
