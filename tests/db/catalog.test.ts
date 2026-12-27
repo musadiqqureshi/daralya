@@ -78,6 +78,18 @@ describe("varieties & grades", () => {
     expect(intl.packing.boxes).toBe(2); // 30 kg in boxes of up to 20 kg
   });
 
+  it("a public visitor can read the package weights and active delivery bands, not change them", async () => {
+    await actAs(db, null, "anon" as never);
+    const w = await db.query<{ w: number }>("select weight_kg::float8 w from public.shop_package_options order by sort_order");
+    const r = await db.query("select id from public.shop_delivery_rules");
+    // row-level security: a visitor's write touches nothing
+    const u = await db.query("update public.shop_delivery_rules set fee = 1 returning id").catch(() => ({ rows: [] }));
+    await actAs(db, null);
+    expect(u.rows.length).toBe(0);
+    expect(w.rows.map((x) => x.w)).toEqual([1, 3, 5, 10, 20, 25, 30]);
+    expect(r.rows.length).toBe(6);
+  });
+
   it("order lines keep the names and prices at purchase time", async () => {
     const r = await rpc<{ id: string }>(db, "shop_place_order", [{
       items: [{ product_id: ids.premium, package_kg: 10, boxes: 2 }], fulfilment: "delivery", city: "Riyadh", country: "SA",

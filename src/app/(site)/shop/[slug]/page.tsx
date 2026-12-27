@@ -46,6 +46,10 @@ export default async function VarietyPage(props: PageProps<"/shop/[slug]">) {
   const description = ar ? v.description_ar : v.description_en;
   const origin = ar ? v.origin_ar : v.origin_en;
   const images = Object.fromEntries(v.grades.map((g) => [g.id, publicStorageUrl("products", g.image)]));
+  // lead with each grade's main photo, in grade order
+  const lead = v.grades.map((g) => g.image);
+  const rank = (src: string) => (lead.includes(src) ? lead.indexOf(src) : lead.length);
+  const gallery = [...v.images].sort((a, b) => rank(a.src) - rank(b.src));
   const wa = content.contact.whatsapp.replace(/[^\d]/g, "");
   const policy = delivery.filter((r) => r.is_free && (ar ? r.label_ar : r.label_en));
 
@@ -60,7 +64,7 @@ export default async function VarietyPage(props: PageProps<"/shop/[slug]">) {
         <div className="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-5">
             <div className="lg:sticky lg:top-28">
-              <ProductGallery name={name} images={v.images.map((i) => ({ src: i.src, alt: (ar ? i.alt_ar : i.alt_en) ?? name }))} />
+              <ProductGallery name={name} images={gallery.map((i) => ({ src: i.src, alt: (ar ? i.alt_ar : i.alt_en) ?? name }))} />
             </div>
           </div>
           <div className="lg:col-span-7">
